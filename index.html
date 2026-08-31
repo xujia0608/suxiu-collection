@@ -30,44 +30,39 @@
     overflow-x: hidden;
   }
 
-  /* ---------- 页首主视觉 ---------- */
-  header {
-    position: relative; width: min(1020px, 100%); height: min(520px, 68vh);
-    margin: 40px auto 0; border-radius: 18px 24px 18px 24px / 22px 16px 22px 16px;
-    overflow: hidden; box-shadow: 0 14px 40px rgba(58,47,34,.25);
+  /* ---------- 页首主视觉：左图右字 ---------- */
+  .hero {
+    display: flex; align-items: center; justify-content: center; gap: clamp(32px, 5vw, 56px);
+    width: min(960px, 100%); margin: 44px auto 0;
+  }
+  .hero-img {
+    width: clamp(240px, 32vw, 330px); aspect-ratio: 720 / 895;
+    object-fit: cover; border-radius: 16px 22px 16px 22px / 20px 14px 20px 14px;
+    box-shadow: 0 16px 40px rgba(58,47,34,.26), 0 4px 0 rgba(122,105,70,.14);
     animation: rise .9s ease both;
   }
-  .hero-img { width: 100%; height: 100%; object-fit: cover; object-position: center 38%; display: block; }
-  .hero-veil {
-    position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(180deg, rgba(16,22,26,.30), rgba(16,22,26,.05) 42%, rgba(16,22,26,.55));
-  }
-  .hero-text { position: absolute; left: 0; right: 0; bottom: 24px; text-align: center; padding: 0 16px; }
+  .hero-side { text-align: center; animation: rise .9s ease both; animation-delay: .14s; }
   .seal {
     display: inline-block; padding: 6px 14px;
     background: var(--red); color: #fdf6e8;
     font-size: 14px; letter-spacing: 4px; border-radius: 6px 9px 6px 9px / 8px 6px 8px 6px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.35);
+    box-shadow: 2px 3px 0 rgba(122,105,70,.28);
     margin-bottom: 18px;
   }
   h1 {
     font-size: clamp(46px, 7vw, 76px); font-weight: 700; letter-spacing: 18px;
-    color: #f7f3e8; text-shadow: 0 3px 16px rgba(0,0,0,.45);
+    color: var(--teal); text-shadow: 0 2px 0 rgba(255,255,255,.5);
     padding-left: 18px; /* 抵消末字字距 */
   }
-  .sub {
-    margin-top: 12px; font-size: 15px; letter-spacing: 8px;
-    color: rgba(247,243,232,.92); padding-left: 8px;
-    text-shadow: 0 1px 6px rgba(0,0,0,.4);
-  }
+  .sub { margin-top: 12px; font-size: 15px; letter-spacing: 8px; color: var(--sub); padding-left: 8px; }
   .stitch-line {
-    margin: 26px auto 0; width: min(520px, 78vw);
-    border-top: 2px dashed rgba(247,243,232,.45);
+    margin: 26px auto 0; width: min(520px, 72vw);
+    border-top: 2px dashed var(--line);
     position: relative;
   }
   .stitch-line::before {
     content: "❋"; position: absolute; left: 50%; top: -13px; transform: translateX(-50%);
-    color: #e9d9b0; font-size: 14px; padding: 0 12px;
+    color: var(--gold); font-size: 14px; background: var(--bg); padding: 0 12px;
   }
 
   /* ---------- 四卷卡片 ---------- */
@@ -138,6 +133,10 @@
     to   { opacity: 1; transform: none; }
   }
 
+  @media (max-width: 760px) {
+    .hero { flex-direction: column; gap: 26px; }
+    .hero-img { width: min(70vw, 300px); }
+  }
   @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -158,16 +157,15 @@
         fill="none" stroke="url(#tg)" stroke-width="1" opacity=".6"/>
 </svg>
 
-<header>
+<div class="hero">
   <img class="hero-img" src="cover.jpg" alt="苏绣集 · 指尖上的江南">
-  <div class="hero-veil"></div>
-  <div class="hero-text">
+  <div class="hero-side">
     <span class="seal">指尖上的江南</span>
     <h1>苏 绣 集</h1>
     <p class="sub">一针一线 · 四大雅集</p>
     <div class="stitch-line"></div>
   </div>
-</header>
+</div>
 
 <main class="grid">
   <a class="card" href="刺绣中国.html">
