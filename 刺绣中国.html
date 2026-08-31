@@ -1,209 +1,146 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>刺绣中国 · 针线承千年</title>
-<!-- ECharts CDN（国内可用，失效自动切换备源） -->
-<script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.5.1/echarts.min.js"></script>
-<script>if (typeof echarts === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"><\/script>');</script>
+<html lang="zh"><head><meta charset="utf-8">
+<title>刺绣中国 · 素雅水墨版</title>
+<script src="echarts.min.js"></script>
 <style>
-  :root{
-    --bg:#f5f0e1;          /* 仿古绢本米色底图 */
-    --ink:#2c2c2c;         /* 深墨标题文字 */
-    --ink-soft:#5a4e3c;    /* 淡墨副标题/说明 */
-    --teal-deep:#1e4d5b;   /* 深青  绣种最多 */
-    --teal-mid:#2a6b6e;    /* 中青  绣种较多 */
-    --green-mid:#3c8d7b;   /* 中绿  数量一般 */
-    --green-light:#56a68b; /* 浅绿  仅 1 个 */
-    --green-pale:#7ebc9d;  /* 嫩青绿 极少量 */
-    --gray:#dce3d9;        /* 素灰  无数据 */
-    --border-ink:#5c4e3d;  /* 墨褐省界线条 */
-    --gold:#d4b68a;        /* 淡金悬浮高亮 */
-    --paper:#fdfaf3;       /* 弹窗米白底 */
-    --teal-line:#2a6b6e;   /* 青碧弹窗标题边框 */
-  }
-  *{ margin:0; padding:0; box-sizing:border-box; }
-  html,body{ height:100%; }
-  body{
-    background:var(--bg);   /* 绢本米底，与纹样库/小游戏页面统一 */
-    font-family:"SimSun","Songti SC","Noto Serif SC","STSong",serif;
-    color:var(--ink);
-    overflow:hidden;
-    -webkit-font-smoothing:antialiased;
-  }
-  #map{ position:absolute; inset:0; z-index:2; animation:fade 1s ease; }
+  /* 参考图纸底：#E0DDD6 暖米老纸；外衬近白 #FCFCFA / #EFEAE1 */
+  html{height:100%;background:#f6f2ea}
+  body{margin:0;height:100%;box-sizing:border-box;border:10px solid #f2ede2;overflow:hidden;
+    background:#e6e2d8 url('_tex/paper.jpg') center/cover no-repeat fixed;
+    background-blend-mode:multiply;
+    font-family:"Microsoft YaHei","SimHei",sans-serif}
+  #map{position:absolute;inset:0;z-index:1}
+  /* 左上：大字墨题（题跋式压于画上） */
+  #title{position:absolute;top:30px;left:6%;z-index:5;color:#4a4136;
+    font-family:"KaiTi","STKaiti","SimSun",serif;letter-spacing:10px}
+  #title h1{margin:0;font-size:32px;font-weight:400;text-shadow:0 0 6px #f6f2ea, 0 1px 0 rgba(255,255,255,.75)}
+  #title div{margin-top:9px;font-size:13px;color:#7c7163;letter-spacing:5px}
+  /* 右上：墨印（压东海海面留白） */
+  #seal{position:absolute;top:30px;right:4.5%;z-index:5;width:64px;height:64px;
+    background:linear-gradient(135deg,#57503f,#3f3a2e);color:#f1ede2;
+    border-radius:6px;box-shadow:0 1px 3px rgba(80,65,40,.35), inset 0 0 0 1px rgba(0,0,0,.25);
+    display:flex;align-items:center;justify-content:center;
+    font-family:"KaiTi","STKaiti","SimSun",serif;font-size:15px;letter-spacing:2px;
+    text-shadow:0 1px 0 rgba(0,0,0,.4)}
+  /* 右缘：竖排题字（压海面留白） */
+  #side{position:absolute;right:0.8%;top:52%;transform:translateY(-50%);z-index:5;
+    writing-mode:vertical-rl;color:#7c7163;font-family:"KaiTi","STKaiti","SimSun",serif;
+    font-size:14px;letter-spacing:9px;text-shadow:0 0 6px #f6f2ea, 0 1px 0 rgba(255,255,255,.75)}
+  /* 右下：落款（压南海留白） */
+  #colophon{position:absolute;left:3.5%;bottom:26px;z-index:5;text-align:left;
+    color:#7c7163;font-family:"KaiTi","STKaiti","SimSun",serif;font-size:13px;letter-spacing:4px;
+    line-height:2.1;text-shadow:0 0 6px #f6f2ea, 0 1px 0 rgba(255,255,255,.7)}
+  /* 底部中题款 */
+  #cap{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);z-index:5;color:#93877a;
+    font-family:"KaiTi","STKaiti","SimSun",serif;font-size:12px;letter-spacing:3px;
+    text-shadow:0 0 6px #f6f2ea, 0 1px 0 rgba(255,255,255,.7)}
+  /* 左下：主图比例尺（初始视图 1px≈5.05km → 0-500千米=99px，与附图比例尺同款式） */
+  #mscale{position:absolute;left:3.5%;bottom:112px;z-index:5}
+  #mscale svg{display:block}
+  /* 右上：传统指北针（印章下方） */
+  #compass{position:absolute;right:4.5%;top:116px;z-index:5}
+  /* 左侧：竖排诗跋《游子吟》（填主图左留白，装裱题跋式，不随地图移动） */
+  #verse{position:absolute;left:6%;top:54%;transform:translateY(-50%);z-index:5;display:flex;gap:34px}
+  #verse .col{writing-mode:vertical-rl;color:#5f5749;font-family:"KaiTi","STKaiti","SimSun",serif;
+    font-size:22px;letter-spacing:11px;line-height:1;text-shadow:0 0 6px #f6f2ea, 0 1px 0 rgba(255,255,255,.7)}
+  #verse .sig{margin-top:14px;font-size:12px;color:#7d7567;letter-spacing:6px}
+  /* 四角回纹（装裱角花） */
+  .corner{position:fixed;width:26px;height:26px;z-index:5;opacity:.75}
+  #c1{left:8px;top:8px} #c2{right:8px;top:8px;transform:rotate(90deg)}
+  #c3{right:8px;bottom:8px;transform:rotate(180deg)} #c4{left:8px;bottom:8px;transform:rotate(270deg)}
+  /* 右下：南海诸岛小图框（要素完整，一个不少） */
+  #nansha{position:absolute;right:3.5%;bottom:24px;width:150px;height:170px;z-index:6;
+    background:#faf5ea;border:1px solid #8a7a62;
+    box-shadow:0 6px 18px rgba(60,50,35,.22), 0 0 0 4px rgba(246,242,232,.45)}
+  #nansha .ns-cap{position:absolute;top:5px;left:0;right:0;height:29px;text-align:center;z-index:2;
+    color:#7c7163;font-family:"KaiTi","STKaiti","SimSun",serif;font-size:13px;letter-spacing:6px;line-height:1.1}
+  /* 期刊制图规范：附图要有线段比例尺，放"南海诸岛"字样下方、不压盖九段线或小岛 */
+  #nansha .ns-scale{position:absolute;bottom:1px;left:0;right:0;display:flex;justify-content:center}
+  #nansha .ns-scale svg{display:block}
+  #nanshaChart{position:absolute;inset:34px 6px 6px 6px}
 
-  /* ---- 水墨质感装饰框（墨褐双线 + 淡金回纹角） ---- */
-  .frame{
-    position:absolute; inset:26px; z-index:1; pointer-events:none;
-    border:1px solid rgba(92,78,61,.38);
-  }
-  .frame::after{
-    content:""; position:absolute; inset:6px;
-    border:1px solid rgba(92,78,61,.18);
-  }
-  .frame .corner{ position:absolute; width:22px; height:22px; border:2px solid rgba(176,137,90,.6); }
-  .frame .c1{ top:-2px; left:-2px; border-right:none; border-bottom:none; }
-  .frame .c2{ top:-2px; right:-2px; border-left:none; border-bottom:none; }
-  .frame .c3{ bottom:-2px; left:-2px; border-right:none; border-top:none; }
-  .frame .c4{ bottom:-2px; right:-2px; border-left:none; border-top:none; }
-
-  /* ---- 标题：左上角，深墨宋体 ---- */
-  .title{ position:absolute; top:52px; left:60px; z-index:5; }
-  .title h1{
-    font-size:46px; font-weight:700; letter-spacing:12px; color:var(--ink);
-    line-height:1.1;
-  }
-  .title .sub{
-    margin-top:10px; font-size:14px; letter-spacing:8px; color:var(--ink-soft);
-  }
-  .title::after{                      /* 标题下青碧装饰线 */
-    content:""; display:block; width:64px; height:2px; margin-top:14px;
-    background:linear-gradient(90deg, var(--teal-line) 0 30%, transparent 30%);
-    opacity:.6;
-  }
-
-  /* ---- 图例：右下角 ---- */
-  .legend{
-    position:absolute; right:52px; bottom:66px; z-index:5;
-    display:flex; flex-direction:column; gap:7px;
-    padding:10px 14px;
-    background:rgba(253,250,243,.8);
-    border:1px solid rgba(92,78,61,.3);
-    font-size:12px; letter-spacing:2px; color:var(--ink);
-  }
-  .legend-item{ display:flex; align-items:center; gap:8px; }
-  .swatch{ width:15px; height:15px; border:1px solid rgba(0,0,0,.18); background-size:cover; }
-  .legend-row{ display:flex; gap:4px; }
-  .swatch.p0{ background-image:url('纹样/针法/stitch0.jpg'); } .swatch.p1{ background-image:url('纹样/针法/stitch1.jpg'); }
-  .swatch.p2{ background-image:url('纹样/针法/stitch2.jpg'); } .swatch.p3{ background-image:url('纹样/针法/stitch3.jpg'); }
-  .swatch.p4{ background-image:url('纹样/针法/stitch4.jpg'); } .swatch.p5{ background-image:url('纹样/针法/stitch5.jpg'); }
-  .swatch.p6{ background-image:url('纹样/针法/stitch6.jpg'); } .swatch.p7{ background-image:url('纹样/针法/stitch7.jpg'); }
-  .swatch.p8{ background-image:url('纹样/针法/stitch8.jpg'); } .swatch.p9{ background-image:url('纹样/针法/stitch9.jpg'); }
-
-  /* ---- 比例尺：左下角，标准地图样式 ---- */
-  .scalebar{ position:absolute; left:60px; bottom:60px; z-index:5; transition:opacity .35s ease; }
-  .scalebar.zoomed{ opacity:0; pointer-events:none; }   /* 缩放后比例尺不再代表 200km，淡出 */
-  .scale-label{ font-size:11px; letter-spacing:1px; color:var(--ink-soft); text-align:right; margin-bottom:4px; }
-  .scale-bar{ width:160px; height:8px; display:flex; border:1px solid var(--ink); }
-  .scale-bar i{ flex:1; }
-  .scale-bar i:nth-child(odd){ background:var(--ink); }
-  .scale-bar i:nth-child(even){ background:#fff; }
-
-  /* ---- 制图单位：右下角，淡墨 ---- */
-  .credit{
-    position:absolute; right:52px; bottom:28px; z-index:5;
-    font-size:11px; letter-spacing:3px; color:rgba(90,78,60,.78);
-  }
-
-  /* ---- 底部居中回纹装饰 ---- */
-  .ornament{
-    position:absolute; left:50%; bottom:12px; transform:translateX(-50%);
-    z-index:5; display:flex; align-items:center; gap:10px;
-    color:rgba(92,78,61,.45); font-size:10px;
-  }
-  .ornament::before,.ornament::after{
-    content:""; width:60px; height:1px; background:rgba(92,78,61,.28);
-  }
-
-  /* ---- 模态框：米白纸底，青碧标题边框 ---- */
-  .overlay{
-    position:fixed; inset:0; z-index:20;
-    background:rgba(44,44,44,.4);
-    display:flex; align-items:center; justify-content:center;
-    animation:fade .25s ease;
-  }
-  .overlay[hidden]{ display:none; }
-  .modal{
-    position:relative;
-    width:380px; max-width:90vw;
-    background:var(--paper);
-    border:1px solid #8a7a62;
-    box-shadow:0 14px 44px rgba(44,44,44,.3), 0 0 0 6px rgba(245,240,225,.5);
-    padding:36px 30px 26px;
-    animation:rise .28s ease;
-  }
-  .seal{                                   /* 印章装饰 */
-    position:absolute; top:-20px; right:26px;
-    width:46px; height:46px; line-height:46px;
-    background:#9c3328; color:#fdfaf3;
-    font-size:23px; text-align:center; border-radius:4px;
-    transform:rotate(4deg);
-    box-shadow:0 4px 10px rgba(0,0,0,.28);
-    font-family:"KaiTi","STKaiti",serif;
-  }
-  .modal h2{
-    font-size:24px; letter-spacing:6px; text-align:center;
-    color:var(--ink);
-    border-bottom:2px solid var(--teal-line);   /* 青碧 2px 标题边框 */
-    padding-bottom:12px;
-  }
-  .m-count{ font-size:12px; letter-spacing:2px; color:var(--ink-soft); text-align:center; margin:10px 0 16px; }
-  .m-list{ max-height:52vh; overflow-y:auto; padding-right:4px; }
-  .m-list::-webkit-scrollbar{ width:4px; }
-  .m-list::-webkit-scrollbar-thumb{ background:rgba(92,78,61,.3); }
-  .m-art{ margin-bottom:24px; }
-  .m-art:last-child{ margin-bottom:4px; }
-  .m-type{ font-size:18px; letter-spacing:4px; text-align:center; color:var(--ink); }
-  .m-divider{
-    position:relative; height:1px; width:74%; margin:10px auto 16px;
-    background:linear-gradient(90deg, transparent, var(--teal-line), transparent);
-  }
-  .m-divider::after{
-    content:"◆"; position:absolute; top:-9px; left:50%; transform:translateX(-50%);
-    font-size:10px; color:var(--teal-line);
-  }
-  .m-img-wrap{
-    width:100%; height:150px; margin:0 auto 14px;
-    border:1px dashed rgba(92,78,61,.4); background:#f7f2e6;
-    display:flex; align-items:center; justify-content:center; overflow:hidden;
-  }
-  .m-img-wrap img{ width:100%; height:100%; object-fit:cover; }
-  .m-img-ph{ font-size:12px; color:#a39a88; letter-spacing:3px; }
-  .m-desc{ font-size:14px; line-height:2; color:var(--ink); text-align:justify; text-indent:2em; }
-  .close{
-    position:absolute; top:8px; right:12px;
-    border:none; background:none; font-size:22px; color:#8a8377;
-    cursor:pointer; line-height:1; font-family:inherit;
-  }
-  .close:hover{ color:var(--ink); }
+  /* ---- 弹窗：暖米纸底，墨色边框，朱印点缀 ---- */
+  .overlay{position:fixed;inset:0;z-index:20;
+    background:rgba(60,55,45,.38);
+    display:flex;align-items:center;justify-content:center;
+    animation:fade .25s ease}
+  .overlay[hidden]{display:none}
+  .modal{position:relative;width:380px;max-width:90vw;
+    background:#faf5ea;border:1px solid #8a7a62;
+    box-shadow:0 14px 44px rgba(60,50,35,.3), 0 0 0 6px rgba(246,242,232,.5);
+    padding:36px 30px 26px;animation:rise .28s ease}
+  .seal{position:absolute;top:-20px;right:26px;width:46px;height:46px;line-height:46px;
+    background:#9c3328;color:#faf5ea;font-size:23px;text-align:center;border-radius:4px;
+    transform:rotate(4deg);box-shadow:0 4px 10px rgba(0,0,0,.28);
+    font-family:"KaiTi","STKaiti",serif}
+  .modal h2{font-size:24px;letter-spacing:6px;text-align:center;color:#4a4136;
+    border-bottom:2px solid #6e625b;padding-bottom:12px}
+  .m-count{font-size:12px;letter-spacing:2px;color:#7c7163;text-align:center;margin:10px 0 16px}
+  .m-list{max-height:52vh;overflow-y:auto;padding-right:4px}
+  .m-list::-webkit-scrollbar{width:4px}
+  .m-list::-webkit-scrollbar-thumb{background:rgba(92,78,61,.3)}
+  .m-art{margin-bottom:24px}
+  .m-art:last-child{margin-bottom:4px}
+  .m-type{font-size:18px;letter-spacing:4px;text-align:center;color:#4a4136}
+  .m-divider{position:relative;height:1px;width:74%;margin:10px auto 16px;
+    background:linear-gradient(90deg,transparent,#6e625b,transparent)}
+  .m-divider::after{content:"◆";position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+    font-size:10px;color:#6e625b}
+  .m-img-wrap{width:100%;height:150px;margin:0 auto 14px;
+    border:1px dashed rgba(92,78,61,.4);background:#f3ecdc;
+    display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .m-img-wrap img{width:100%;height:100%;object-fit:cover}
+  .m-img-ph{font-size:12px;color:#a39a88;letter-spacing:3px}
+  .m-desc{font-size:14px;line-height:2;color:#4a4136;text-align:justify;text-indent:2em}
+  .close{position:absolute;top:8px;right:12px;border:none;background:none;font-size:22px;
+    color:#8a8377;cursor:pointer;line-height:1;font-family:inherit}
+  .close:hover{color:#4a4136}
 
   @keyframes fade{ from{opacity:0;} to{opacity:1;} }
   @keyframes rise{ from{opacity:0; transform:translateY(14px);} to{opacity:1; transform:none;} }
-</style>
-</head>
-<body>
-
+</style></head><body>
+<div id="title"><h1>刺绣中国</h1><div>丝 线 为 骨 · 素 绢 为 底</div></div>
+<div id="seal">刺绣<br>中国</div>
+<div id="side">一 幅 绸 缎 · 万 里 河 山</div>
+<div id="colophon">丙 午 仲 夏 · 苏 绣 正 宗<br>线 走 千 里 · 针 落 九 州</div>
+<div id="mscale"><svg width="112" height="22" viewBox="0 0 112 22">
+  <line x1="5" y1="16" x2="104" y2="16" stroke="#8a7a62" stroke-width="1.2"/>
+  <line x1="5" y1="13" x2="5" y2="19" stroke="#8a7a62"/>
+  <line x1="54.5" y1="13" x2="54.5" y2="19" stroke="#8a7a62"/>
+  <line x1="104" y1="13" x2="104" y2="19" stroke="#8a7a62"/>
+  <text x="5" y="10" font-size="9" fill="#7c7163" font-family="KaiTi,STKaiti,SimSun,serif">0</text>
+  <text x="47" y="10" font-size="9" fill="#7c7163" font-family="KaiTi,STKaiti,SimSun,serif">250</text>
+  <text x="86" y="10" font-size="9" fill="#7c7163" font-family="KaiTi,STKaiti,SimSun,serif">500千米</text>
+</svg></div>
+<div id="compass"><svg width="42" height="42" viewBox="0 0 42 42">
+  <circle cx="21" cy="21" r="19.5" fill="none" stroke="#8a7a62" stroke-width="1.2"/>
+  <circle cx="21" cy="21" r="14.5" fill="none" stroke="#c3b79e" stroke-width="1" stroke-dasharray="1.5 2.5"/>
+  <line x1="21" y1="4" x2="21" y2="38" stroke="#c3b79e" stroke-width="1"/>
+  <line x1="4" y1="21" x2="38" y2="21" stroke="#c3b79e" stroke-width="1"/>
+  <polygon points="21,7 24.5,16 21,21 17.5,16" fill="#9c3328"/>
+  <polygon points="21,35 24.5,26 21,21 17.5,26" fill="#386a76"/>
+  <circle cx="21" cy="21" r="1.6" fill="#8a7a62"/>
+</svg></div>
+<div id="verse">
+  <div class="col">慈母手中线<br>游子身上衣<br>临行密密缝<br>意恐迟迟归<br>谁言寸草心<br>报得三春晖</div>
+  <div class="col"><div class="sig">唐 · 孟郊《游子吟》</div></div>
+</div>
+<svg class="corner" id="c1" viewBox="0 0 26 26"><path d="M3 23 V7 H19 V17" fill="none" stroke="#c9bda4" stroke-width="2.2"/><path d="M8 23 V12 H15" fill="none" stroke="#c9bda4" stroke-width="1.2"/></svg>
+<svg class="corner" id="c2" viewBox="0 0 26 26"><path d="M3 23 V7 H19 V17" fill="none" stroke="#c9bda4" stroke-width="2.2"/><path d="M8 23 V12 H15" fill="none" stroke="#c9bda4" stroke-width="1.2"/></svg>
+<svg class="corner" id="c3" viewBox="0 0 26 26"><path d="M3 23 V7 H19 V17" fill="none" stroke="#c9bda4" stroke-width="2.2"/><path d="M8 23 V12 H15" fill="none" stroke="#c9bda4" stroke-width="1.2"/></svg>
+<svg class="corner" id="c4" viewBox="0 0 26 26"><path d="M3 23 V7 H19 V17" fill="none" stroke="#c9bda4" stroke-width="2.2"/><path d="M8 23 V12 H15" fill="none" stroke="#c9bda4" stroke-width="1.2"/></svg>
+<div id="cap">款  ·  素 绢 丝 绣 中 国 图</div>
 <div id="map"></div>
-
-<div class="frame" aria-hidden="true">
-  <span class="corner c1"></span><span class="corner c2"></span>
-  <span class="corner c3"></span><span class="corner c4"></span>
-</div>
-
-<header class="title">
-  <h1>刺绣中国</h1>
-  <p class="sub">针线承千年</p>
-</header>
-
-<div class="legend">
-  <div class="legend-item" style="font-weight:600">一省一针法 · 黛青绣线</div>
-  <div class="legend-row">
-    <span class="swatch p0"></span><span class="swatch p1"></span><span class="swatch p2"></span>
-    <span class="swatch p3"></span><span class="swatch p4"></span><span class="swatch p5"></span>
-    <span class="swatch p6"></span><span class="swatch p7"></span><span class="swatch p8"></span>
-    <span class="swatch p9"></span>
-  </div>
-</div>
-
-<div class="scalebar" id="scalebar">
-  <div class="scale-label">200 km</div>
-  <div class="scale-bar"><i></i><i></i><i></i><i></i></div>
-</div>
-
-<div class="credit">探秘苏绣·青年传艺实践团</div>
-<div class="ornament" aria-hidden="true">◆</div>
+<div id="nansha"><div class="ns-cap">南 海 诸 岛
+    <div class="ns-scale"><svg width="60" height="13" viewBox="0 0 60 13">
+      <line x1="4" y1="10" x2="24.8" y2="10" stroke="#8a7a62" stroke-width="1.2"/>
+      <line x1="4" y1="8" x2="4" y2="12.5" stroke="#8a7a62"/>
+      <line x1="14.4" y1="8" x2="14.4" y2="12.5" stroke="#8a7a62"/>
+      <line x1="24.8" y1="8" x2="24.8" y2="12.5" stroke="#8a7a62"/>
+      <text x="3" y="6.5" font-size="8" fill="#7c7163" font-family="KaiTi,STKaiti,SimSun,serif">0</text>
+      <text x="27" y="6.5" font-size="8" fill="#7c7163" font-family="KaiTi,STKaiti,SimSun,serif">200千米</text>
+    </svg></div>
+  </div><div id="nanshaChart"></div></div>
 
 <!-- 刺绣信息弹窗 -->
 <div class="overlay" id="overlay" hidden>
@@ -219,10 +156,6 @@
 <script>
 /* ============================================================
  * 一、刺绣数据 —— 省份名为键，值为「绣种数组」。
- *    每省可填多个绣种，数量决定省份填色深浅（见下方 FILL_LEVELS）。
- *    也兼容单个对象（{ name, desc, img }，视作 1 个绣种）。
- *    格式：{ name: 绣种名, desc: 100字内介绍, img: 图片地址或空 }
- *    数据来源：桌面《绣种介绍.txt》，介绍文字已精简。
  * ============================================================ */
 const EMBROIDERY = {
   /* —— 华北 —— */
@@ -300,6 +233,9 @@ const EMBROIDERY = {
   "海南": [
     { name:"黎族刺绣", desc:"黎族传统纺染织绣技艺组成部分，约3000年历史，以白沙双面绣最为著名，植物染色丝线绣出百余种图案。2006年列入首批国家级非遗。", img:"纹样/黎族刺绣.jpg" }
   ],
+  "南海诸岛": [
+    { name:"黎族刺绣", desc:"南海诸岛涵盖西沙、中沙、南沙及黄岩岛等岛礁群，行政上隶属海南省三沙市，其代表绣种为黎族刺绣——黎族传统纺染织绣技艺的组成部分，以白沙双面绣最为著名。", img:"纹样/黎族刺绣.jpg" }
+  ],
 
   /* —— 西南 —— */
   "重庆": [
@@ -351,86 +287,18 @@ const EMBROIDERY = {
   ]
 };
 
-/* 地图数据文件（本页所在目录）。
-   中国地图数据.json —— 由 合成地图数据.py 生成：
-   省面在前（中国省界.json，34 省各 1 个 MultiPolygon，一省仅标注一次；
-   海南省含全部南海岛礁），
-   界线在后（中国国界-线要素.json 的 7 类线要素：
-   国界(含九段线)/国界2/未定国/海岸线/赤尾屿/南海诸近台湾段/东沙珊瑚礁；
-   南海深水区岛礁轮廓与深水礁环已去除）。 */
 const MAP_FILE = '中国地图数据.json';
-
-/* 无刺绣省份的提示语 */
 const NO_DATA_TIP = '该地区暂未收录刺绣资料，可自行补充。';
+const LABEL_AREA_MIN = 4e9;
 
-/* 只给面积足够大的要素显示地名标签，避免南海小岛标签杂乱
-   上海(约4770 km²)与香港(约770 km²)间有大断层，取 4e9 恰好只隐藏香港/澳门 */
-const LABEL_AREA_MIN = 4e9;   // 原始投影单位（m²），约 4000 km²
+/* 参考图墨色：暖棕灰 #938C7B / 深墨 #6E625B */
+const INK  = '#938c7b';   /* 海岸线 · 岛礁 · 省界 */
+const DEEP = '#6e625b';   /* 国界（深墨强调） */
 
-/* 一省一针法：每省一种绣法针脚（10 种），相邻省针法不同。
-   省→针法 由 拼布配色.py 从省界几何算邻接后贪心分配（键=省全称）。
-   全省同一根黛青绣线，靠针法（平针/十字/打籽/乱针/网绣/锁链/滚针/辫子/回针/玫瑰）区分省份。 */
-const PROVINCE_STITCH = {
-  "新疆维吾尔自治区":0,"西藏自治区":4,"内蒙古自治区":0,"青海省":5,
-  "四川省":2,"黑龙江省":6,"甘肃省":4,"云南省":6,
-  "广西壮族自治区":8,"湖南省":5,"陕西省":1,"吉林省":2,
-  "湖北省":6,"河北省":3,"广东省":7,"贵州省":1,
-  "江西省":8,"河南省":9,"山西省":7,"山东省":1,
-  "辽宁省":4,"安徽省":0,"福建省":3,"江苏省":9,
-  "浙江省":2,"重庆市":3,"宁夏回族自治区":5,"台湾省":2,
-  "海南省":3,"北京市":7,"天津市":8,"上海市":0,
-  "澳门特别行政区":9,"香港特别行政区":1
-};
-const STITCH_NAMES = ['平针','十字绣','打籽针','乱针','网绣','锁链针','滚针','辫子针','回针','玫瑰绣'];
-const THREAD_COLOR = '#386a76';   /* 黛青绣线（兜底纯色） */
-const LABEL_ON_THREAD = '#f2ecdd';/* 深黛底上的米白绣字 */
-
-/* 绣法纹理填充：预加载 10 张针法纹理（纹样/针法/stitch0-9.jpg）。
-   未加载完成前用黛青纯色兜底。 */
-const STITCH_FILES = STITCH_NAMES.map((_, c) => '纹样/针法/stitch' + c + '.jpg');
-let stitchReady = {};
-function loadImg(src){
-  return new Promise(res => {
-    const i = new Image();
-    i.onload = () => res(i);
-    i.onerror = () => res(null);
-    i.src = src;
-  });
-}
-async function preloadStitch(){
-  const imgs = await Promise.all(STITCH_FILES.map(loadImg));
-  imgs.forEach((img, idx) => {
-    if(img) stitchReady[idx] = { image: img, repeat: 'repeat' };
-  });
-}
-
-/* 界线要素分类样式（键 = 数据文件里线要素的 NAME）。
-   省区直/省界桩/特别行 与省级多边形边界重复，未绘制。
-   国界2、未定国 惯例画虚线。
-   九段线（国界 中的南海边界弧段）按用户要求保留；
-   南海深水区岛礁轮廓/深水礁环已去除，海南省岛礁全部保留，
-   台湾周边岛礁（南海诸近台湾段/赤尾屿/东沙珊瑚礁）保留。 */
-const LINE_STYLES = {
-  '国界':   { color:'#9c3328', width:1.7, dash:[10,5] },          /* 国界：朱砂盘金缝线 */
-  '国界2':  { color:'#b0563c', width:1.2, dash:[6,4] },           /* 未定段朱线虚线 */
-  '未定国': { color:'#b0563c', width:1.2, dash:[6,4] },           /* 未定国界虚线 */
-  '海岸线': { color:'#9a8a70', width:0.9 },                       /* 海岸线：淡赭平缝 */
-  '南海诸': { color:'#9a8a70', width:1.0, dash:[6,4] },           /* 台湾周边岛礁：淡赭虚线 */
-  '赤尾屿': { color:'#9a8a70', width:1.0, dash:[6,4] },           /* 东海岛礁：淡赭虚线 */
-  '珊瑚礁': { color:'#7fa093', width:0.8 }                        /* 东沙礁环：淡青 */
-};
-
-/* 将「黑龙江省」等全称归一化为数据键「黑龙江」 */
 function norm(name){
   if(!name) return '';
-  return String(name)
-    .replace(/壮族自治区$/,'')
-    .replace(/回族自治区$/,'')
-    .replace(/维吾尔自治区$/,'')
-    .replace(/自治区$/,'')
-    .replace(/特别行政区$/,'')
-    .replace(/省$/,'')
-    .replace(/市$/,'');
+  return String(name).replace(/壮族自治区$/,'').replace(/回族自治区$/,'').replace(/维吾尔自治区$/,'')
+    .replace(/自治区$/,'').replace(/特别行政区$/,'').replace(/省$/,'').replace(/市$/,'');
 }
 
 /* 取某省绣种列表（兼容单对象写法） */
@@ -440,243 +308,302 @@ function infoList(key){
   return Array.isArray(v) ? v : [v];
 }
 
-/* 取多边形几何的所有环（Polygon 直接返回，MultiPolygon 摊平；线要素无环） */
-function polyRings(geom){
-  if(!geom) return [];
-  if(geom.type === 'Polygon') return geom.coordinates;
-  if(geom.type === 'MultiPolygon') return geom.coordinates.flat();
-  return [];
-}
-
-let chart = null;
-
-/* ============================================================
- * 二、加载地图数据（fetch 需要本地服务器，file:// 会失败）
- * ============================================================ */
-async function init(){
+(async () => {
   let geo;
-  try{
-    const res = await fetch(MAP_FILE, { cache:'no-store' });
-    if(!res.ok) throw new Error('HTTP ' + res.status);
-    geo = await res.json();
-  }catch(e){
-    showLoadError();
-    return;
-  }
-
-  /* ECharts 用 properties.name 识别区域；本数据列名是大写 NAME，运行时统一。
-     必须先赋值再过滤，否则空数组会丢失全部要素。 */
-  geo.features.forEach(f => {
-    if(f.properties && !f.properties.name) f.properties.name = f.properties.NAME || '';
-  });
+  try{ geo = await (await fetch(MAP_FILE, { cache:'no-store' })).json(); }
+  catch(e){ document.body.innerHTML = '<p style="color:#5c5245;padding:40px">需本地服务器 http://localhost:8000</p>'; return; }
+  geo.features.forEach(f => { if(f.properties && !f.properties.name) f.properties.name = f.properties.NAME || ''; });
   geo.features = geo.features.filter(f => f.properties && f.properties.name);
-
   echarts.registerMap('china', geo);
-  chart = echarts.init(document.getElementById('map'));
-  await preloadStitch(); /* 针法纹理加载完再 setOption，避免首帧纯色 */
 
-  /* 同名要素归并为一个区域（数据已溶解，通常 1 省 1 要素），
-     取其中面积最大的要素决定标签显隐 */
   const byName = {};
   geo.features.forEach(f => {
     const n = f.properties.name;
     if(!byName[n]) byName[n] = { area: 0, count: 0 };
-    byName[n].area  = Math.max(byName[n].area, f.properties.SHAPE_Area || 0);
+    byName[n].area = Math.max(byName[n].area, f.properties.SHAPE_Area || 0);
     byName[n].count++;
   });
 
-  const data = Object.keys(byName).map(name => {
-    const key = norm(name);
-    const list = infoList(key);
-    const idx = PROVINCE_STITCH[name] ?? 0;       /* 针法编号 0-9 */
-    const areaColor = stitchReady[idx] || THREAD_COLOR;   /* 针法纹理打底，未加载完用黛青 */
+  /* 青碧设色：用户指定 6 色，邻接贪心分配（相邻省不同色，见 _sagetone.py） */
+  const PROVINCE_TONE = {"新疆维吾尔自治区": "#455D58", "西藏自治区": "#84A099", "内蒙古自治区": "#E6EDEB", "青海省": "#647E78", "四川省": "#E6EDEB", "黑龙江省": "#84A099", "甘肃省": "#84A099", "云南省": "#647E78", "广西壮族自治区": "#84A099", "湖南省": "#C7D4D1", "陕西省": "#455D58", "吉林省": "#455D58", "湖北省": "#84A099", "河北省": "#455D58", "广东省": "#455D58", "贵州省": "#455D58", "江西省": "#647E78", "河南省": "#E6EDEB", "山西省": "#84A099", "山东省": "#84A099", "辽宁省": "#84A099", "安徽省": "#455D58", "福建省": "#A4BBB5", "江苏省": "#647E78", "浙江省": "#E6EDEB", "重庆市": "#647E78", "宁夏回族自治区": "#647E78", "台湾省": "#C7D4D1", "海南省": "#C7D4D1", "北京市": "#E6EDEB", "天津市": "#84A099", "上海市": "#A4BBB5", "澳门特别行政区": "#E6EDEB", "香港特别行政区": "#84A099"};
+  const SAGE_FALLBACK = '#84A099';
+  /* 深底色省用浅色标签 */
+  const LABEL_ON_DARK = '#eef4f0', LABEL_INK = '#5f5648';
+  const DARK_FILLS = new Set(['#455D58','#647E78']);
+  const PROVINCE_IMG = {'北京市':'京绣.jpg','天津市':null,'河北省':'冀绣.jpg','山西省':'晋绣.jpg','内蒙古自治区':'蒙古族刺绣.jpg','辽宁省':'满族刺绣.jpg','吉林省':'长白山满族刺绣.jpg','黑龙江省':'赫哲族鱼皮绣.jpg','江苏省':'苏绣.jpg','浙江省':'杭绣.jpg','安徽省':null,'福建省':'闽绣.jpg','江西省':null,'山东省':'鲁绣.jpg','河南省':'汴绣.jpg','湖北省':'汉绣.jpg','湖南省':'湘绣.jpg','广东省':'粤绣.jpg','广西壮族自治区':'壮族刺绣.jpg','海南省':'黎族刺绣.jpg','重庆市':'巴渝刺绣（巴绣）.jpg','四川省':'蜀绣.jpg','贵州省':'苗绣.jpg','云南省':'彝族（撒尼）刺绣.jpg','西藏自治区':'藏族刺绣.jpg','陕西省':'秦绣.jpg','甘肃省':'甘绣.jpg','青海省':'土族盘绣.jpg','宁夏回族自治区':'回族刺绣（回绣）.jpg','新疆维吾尔自治区':'疆绣.jpg','台湾省':'台湾刺绣.jpg','香港特别行政区':'港绣.jpg','澳门特别行政区':null,'上海市':'顾绣.jpg'};
+  const PATTERN = {};  /* 纹样文件名 → 128px 平铺纹理 canvas */
+
+  function buildData(){ return Object.keys(byName).map(name => {
+    const isLine = ['国界','国界2','未定国','海岸线','南海诸','赤尾屿','珊瑚礁'].includes(name);
+    if(isLine){
+      const ls = name==='国界' ? { c:'#ffffff', w:3.0 }
+             : name==='国界2'||name==='未定国' ? { c:'#ffffff', w:2.0, d:[5,3] }
+             : name==='海岸线' ? { c:'#ffffff', w:2.0 }
+             : name==='珊瑚礁' ? { c:'#a29a89', w:0.7 }
+             : { c:'#8a8171', w:1.0, d:[4,3] };
+      return { name, value:0,
+        itemStyle:{ borderColor:ls.c, borderWidth:ls.w, ...(ls.d?{borderType:'dashed'}:{}) },
+        label:{ show:false }, emphasis:{disabled:true}, silent:true };
+    }
+    const fill = PROVINCE_TONE[name] || SAGE_FALLBACK;
+    const img = PROVINCE_IMG[name];
     return {
-      name,
-      value: list.length,
-      itemStyle:{ areaColor },
-      /* 黛青绣面上用米白绣字 */
-      label:{ show: byName[name].area > LABEL_AREA_MIN, color: LABEL_ON_THREAD }
+      name, value: byName[name].area,
+      itemStyle:{ areaColor: img && PATTERN[img] ? { image: PATTERN[img], repeat:'repeat', imageWidth:128, imageHeight:128 } : fill, borderColor: '#ffffff', borderWidth:2.0 },
+      label:{ show: name === '南海诸岛' || byName[name].area > LABEL_AREA_MIN,
+              color: DARK_FILLS.has(fill) ? LABEL_ON_DARK : LABEL_INK }
     };
-  });
+  }); }
+  const data = buildData();
 
-  /* 界线要素：覆盖分类样式（线型经 itemStyle.borderColor/borderWidth/borderType 生效），
-     不参与悬浮高亮，也不显示标签。 */
-  data.forEach(it => {
-    const ls = LINE_STYLES[it.name];
-    if(!ls) return;
-    it.itemStyle = {
-      borderColor: ls.color,
-      borderWidth: ls.width,
-      ...(ls.dash ? { borderType:'dashed' } : {})
-    };
-    it.label = { show:false };
-    it.emphasis = { disabled:true };
-    it.silent = true;
-  });
-
+  const chart = echarts.init(document.getElementById('map'), null, { renderer:'svg' });
   chart.setOption({
-    backgroundColor:'transparent',
+    backgroundColor:'transparent', animation:false,
     tooltip:{
       trigger:'item',
-      borderColor:'rgba(92,78,61,.5)',
-      backgroundColor:'rgba(253,250,243,.96)',
-      textStyle:{ color:'#2c2c2c', fontFamily:'"SimSun","Songti SC",serif', fontSize:13 },
+      borderColor:'rgba(110,98,91,.4)',
+      backgroundColor:'rgba(250,245,234,.96)',
+      textStyle:{ color:'#4a4136', fontFamily:'"KaiTi","STKaiti","SimSun",serif', fontSize:13 },
       formatter(p){
-        if(LINE_STYLES[p.name]) return '';   /* 界线要素不弹提示 */
+        if(['国界','国界2','未定国','海岸线','南海诸','赤尾屿','珊瑚礁'].includes(p.name)) return '';
         const list = infoList(norm(p.name));
         if(!list.length) return '<b>' + p.name + '</b>';
         return '<b>' + p.name + '</b><br/>'
-             + list.map(x => x.name).join('、') + '<br/><span style="color:#5a4e3c">共 '
-             + list.length + ' 项绣种</span>';
+             + list.map(x => x.name).join('、') + '<br/><span style="color:#7c7163">共 '
+             + list.length + ' 项绣种 · 点击查看</span>';
       }
     },
     series:[{
-      type:'map',
-      map:'china',
-      /* 使用 ECharts 标准坐标系（默认 aspectScale 0.75，中国保持标准长宽形状，不横向拉伸） */
-      roam:true,                     /* 鼠标滚轮缩放 + 左键拖拽平移 */
-      scaleLimit:{ min:1, max:8 },
-      label:{ show:false },
-      emphasis:{
-        label:{ show:true, color:'#3a3a3a', fontWeight:'bold' },
-        /* 悬浮高亮：淡金色，透明度 0.3 */
-        itemStyle:{ areaColor:'rgba(212,182,138,0.3)' }
-      },
-      itemStyle:{
-        areaColor:'#dce3d9',
-        borderColor:'#7d6240',   /* 省界：赭金缝线虚线 */
-        borderWidth:1.1,
-        borderType:'dashed'
-      },
+      type:'map', map:'china', roam:true, aspectScale:0.75,
+      zoom:1.0, center:[104.5, 36.0],
+      itemStyle:{ borderColor:'rgba(0,0,0,0)', borderWidth:0 },
+      emphasis:{ disabled:true },
+      label:{ fontSize:12, fontWeight:'bold', fontFamily:'"KaiTi","STKaiti","SimSun",serif' },
       data
     }]
   });
 
-  /* 初始视角：聚焦中国大陆（剔除南海岛礁环），高度铺满画面。
-     用 convertToPixel 量出取景框在 zoom=1 下的像素高度，反推铺满高度所需的 zoom，
-     留 6% 边距；标准坐标系下大陆横向较窄，两侧留白即可。
-     缩放到最小可看到完整大陆。 */
-  const initialZoom = (function fitMainland(){
+  /* 取多边形几何的所有环（Polygon 直接返回，MultiPolygon 摊平；线要素无环） */
+  function polyRings(geom){
+    if(!geom) return [];
+    if(geom.type === 'Polygon') return geom.coordinates;
+    if(geom.type === 'MultiPolygon') return geom.coordinates.flat();
+    return [];
+  }
+  const LINE_NAMES = ['国界','国界2','未定国','海岸线','南海诸','赤尾屿','珊瑚礁'];
+
+  /* 初始视角：按大陆（剔除 18°N 以南南海环）铺满 94% 高度，地图不再显小 */
+  (function fitMainland(){
     let minx=Infinity, maxx=-Infinity, miny=Infinity, maxy=-Infinity;
     geo.features.forEach(f => {
-      if(LINE_STYLES[f.properties.name]) return;      /* 跳过界线要素 */
+      if(LINE_NAMES.includes(f.properties.name)) return;
       for(const ring of polyRings(f.geometry)){
         let rminy = Infinity;
         for(const p of ring){ if(p[1] < rminy) rminy = p[1]; }
-        if(rminy < 18) continue;                      /* 南海岛礁环不进取景框 */
+        if(rminy < 18) continue;               /* 南海岛礁环不进取景框 */
         for(const p of ring){
           if(p[0]<minx) minx=p[0]; if(p[0]>maxx) maxx=p[0];
           if(p[1]<miny) miny=p[1]; if(p[1]>maxy) maxy=p[1];
         }
       }
     });
-    const cx = (minx+maxx)/2, cy = (miny+maxy)/2;
+    const cx=(minx+maxx)/2, cy=(miny+maxy)/2;
     const tl = chart.convertToPixel({seriesIndex:0}, [minx, maxy]);
     const br = chart.convertToPixel({seriesIndex:0}, [maxx, miny]);
-    /* 只按高度铺满，宽度随标准坐标系的真实形状留白 */
-    const zoom = Math.max(1, Math.min(8,
-      chart.getHeight() / Math.abs(br[1]-tl[1]) * 0.94));
+    const zoom = Math.max(1, Math.min(8, chart.getHeight()/Math.abs(br[1]-tl[1])*0.78));
     chart.setOption({ series:[{ center:[cx, cy], zoom }] });
-    return zoom;
   })();
+
+  /* 省绣图纹填充：把本省代表性绣种的实物图直接铺进省面（天津/安徽/江西/澳门缺图→保留青绿平色） */
+  const want = [...new Set(Object.keys(byName).map(n => PROVINCE_IMG[n]).filter(Boolean))];
+  if(want.length){
+    Promise.all(want.map(fn => new Promise(res => {
+      const im = new Image();
+      im.onload = () => { const S = 128, c = document.createElement('canvas');
+        c.width = c.height = S; const g = c.getContext('2d');
+        const sc = Math.max(S/im.width, S/im.height), w = im.width*sc, h = im.height*sc;
+        g.drawImage(im, (S-w)/2, (S-h)/2, w, h); PATTERN[fn] = c; res(); };
+      im.onerror = () => res();
+      im.src = '纹样/' + encodeURI(fn);
+    }))).then(() => chart.setOption({ series:[{ data: buildData() }] }));
+  }
 
   chart.on('click', p => {
     const list = infoList(norm(p.name));
     if(list.length) openModal(p.name, list);   /* 界线等无绣种区域不弹空窗 */
   });
 
-  /* 比例尺仅在初始取景下有意义：用户缩放/拖拽偏离后淡出 */
-  const scalebar = document.getElementById('scalebar');
-  chart.on('georoam', p => {
-    const z = (p && p.zoom != null) ? p.zoom : initialZoom;
-    scalebar.classList.toggle('zoomed', Math.abs(z - initialZoom) > 0.03);
-  });
-
-  window.addEventListener('resize', () => chart && chart.resize());
-}
-
-/* ============================================================
- * 三、弹窗（列出该省全部绣种）
- * ============================================================ */
-function openModal(regionName, list){
-  document.getElementById('mName').textContent = regionName;
-  document.getElementById('mCount').textContent =
-    list.length ? '收录 ' + list.length + ' 项绣种' : '';
-  const box = document.getElementById('mList');
-  box.innerHTML = '';
-
-  if(!list.length){
-    const p = document.createElement('p');
-    p.className = 'm-desc';
-    p.textContent = NO_DATA_TIP;
-    box.appendChild(p);
-  }else{
-    list.forEach(item => {
-      const art = document.createElement('div');
-      art.className = 'm-art';
-
-      const h = document.createElement('h3');
-      h.className = 'm-type';
-      h.textContent = item.name;
-
-      const d = document.createElement('div');
-      d.className = 'm-divider';
-
-      const wrap = document.createElement('div');
-      wrap.className = 'm-img-wrap';
-      if(item.img){
-        const img = document.createElement('img');
-        img.src = item.img;
-        img.alt = item.name + '示例';
-        wrap.appendChild(img);
-      }else{
-        const ph = document.createElement('span');
-        ph.className = 'm-img-ph';
-        ph.textContent = '图片待补充';
-        wrap.appendChild(ph);
+  /* ============================================================
+   * 右下小图框：南海诸岛（独立小图，要素完整，点击弹南海诸岛绣种）
+   * ============================================================ */
+  fetch('_nansha.json', { cache:'no-store' })
+    .then(r => r.json())
+    .then(nd => {
+      nd.features.forEach(f => { if(!f.properties.name) f.properties.name = f.properties.NAME || ''; });
+      echarts.registerMap('nansha', nd);
+      const nsc = echarts.init(document.getElementById('nanshaChart'), null, { renderer:'svg' });
+      /* 亚像素岛符号化（ArcGIS 式最小显示）：SVG 对 <1px 的 path fill/stroke 都抗锯齿消失，
+         80 个 <0.15° 的岛叠加赭金空心小环（与大岛 outline 同色同视觉），大岛保留 fill+outline */
+      const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      overlay.setAttribute('style', 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3');
+      nsc.getDom().appendChild(overlay);
+      let dotPts = [];
+      (function(){
+        const polys = nd.features[0].geometry.coordinates;
+        for(const poly of polys){
+          const ring = poly[0];
+          let minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
+          for(const p of ring){
+            minX=Math.min(minX,p[0]); maxX=Math.max(maxX,p[0]);
+            minY=Math.min(minY,p[1]); maxY=Math.max(maxY,p[1]);
+          }
+          if(Math.max(maxX-minX, maxY-minY) < 0.15)
+            dotPts.push([(minX+maxX)/2, (minY+maxY)/2]);
+        }
+      })();
+      function px(lon, lat){ const p = nsc.convertToPixel({seriesIndex:0}, [lon, lat]); return p && !isNaN(p[0]) ? [p[0], p[1]] : null; }
+      function placeDots(){
+        overlay.innerHTML = '';
+        /* 淡经纬网：10/15/20°N、110/115/120°E（规范附图惯例，填充空白） */
+        for(const lat of [10, 15, 20]){
+          const a = px(108.62, lat), b = px(121.60, lat);
+          if(!a || !b) continue;
+          const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]);
+          l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+          l.setAttribute('stroke', '#d8cfba'); l.setAttribute('stroke-width', '0.8');
+          overlay.appendChild(l);
+        }
+        for(const lon of [110, 115, 120]){
+          const a = px(lon, 3.83), b = px(lon, 23.5);
+          if(!a || !b) continue;
+          const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]);
+          l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+          l.setAttribute('stroke', '#d8cfba'); l.setAttribute('stroke-width', '0.8');
+          overlay.appendChild(l);
+        }
+        for(const [lon, lat] of dotPts){
+          const p = px(lon, lat);
+          if(!p) continue;
+          const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1));
+          c.setAttribute('r', '1.5'); c.setAttribute('fill', '#386a76');
+          c.setAttribute('stroke', 'none');
+          overlay.appendChild(c);
+        }
+        /* 群岛名注记（规范：附图应表示东沙/西沙/中沙/南沙/曾母暗沙/黄岩岛） */
+        const ISLAND_LABELS = [
+          ['东沙群岛', 116.1, 21.2, 9], ['西沙群岛', 111.7, 16.1, 9],
+          ['中沙群岛', 114.0, 16.4, 9], ['南沙群岛', 113.4, 8.7, 11],
+          ['曾母暗沙', 112.7, 4.3, 9], ['黄岩岛', 118.3, 15.4, 9],
+        ];
+        for(const [txt, lon, lat, fs] of ISLAND_LABELS){
+          const p = px(lon, lat);
+          if(!p) continue;
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', p[0].toFixed(1)); t.setAttribute('y', p[1].toFixed(1));
+          t.setAttribute('font-size', fs); t.setAttribute('fill', '#7c7163');
+          t.setAttribute('font-family', '"KaiTi","STKaiti","SimSun",serif');
+          t.setAttribute('text-anchor', 'middle');
+          t.textContent = txt;
+          overlay.appendChild(t);
+        }
       }
+      nsc.setOption({
+        backgroundColor:'transparent', animation:false,
+        series:[{
+          /* zoom:1.25 补偿 —— ECharts map 默认 left:'center',top:'center' 会把地图放进
+             0.8×容器 的视口（getLayoutRect aspect 分支），乘以 1/0.8 恰好铺满且保持
+             aspectScale 纵横比，南海诸岛小岛不会被挤小 */
+          type:'map', map:'nansha', roam:false, aspectScale:0.75, zoom:1.25,
+          itemStyle:{ borderColor:'rgba(0,0,0,0)', borderWidth:0 },
+          emphasis:{ disabled:true },
+          label:{ fontSize:11, fontWeight:'bold', fontFamily:'"KaiTi","STKaiti","SimSun",serif' },
+          data: [
+            { name:'南海诸岛', value:1,
+              /* 与主图大陆同色：黛青绣线色（THREAD_COLOR），细缝线白边（1px 会把 2-8px 小岛吞成白点） */
+              /* ArcGIS 式 outline：岛面黛青 + 赭金 1px 轮廓（线宽固定像素，亚像素岛=小环/点仍可见，大岛=正常岛面） */
+              itemStyle:{ areaColor:'#386a76', borderColor:'#7d6240', borderWidth:1.0 },
+              label:{ show:false } },
+            { name:'九段线', value:0,
+              itemStyle:{ areaColor:'rgba(0,0,0,0)', borderColor:'#8a8171', borderWidth:1.0, borderType:'dashed' },
+              label:{ show:false }, emphasis:{ disabled:true }, silent:true },
+            { name:'珊瑚礁', value:0,
+              itemStyle:{ areaColor:'rgba(0,0,0,0)', borderColor:'#a29a89', borderWidth:0.7 },
+              label:{ show:false }, emphasis:{ disabled:true }, silent:true }
+          ]
+        }]
+      });
+      placeDots();   /* 静态附图，setOption 同步渲染后布一次点 */
+      nsc.on('click', p => {
+        const list = infoList(norm(p.name));
+        if(list.length) openModal(p.name, list);
+      });
+    })
+    .catch(() => {});
 
+  window.addEventListener('resize', () => chart.resize());
+
+  /* ============================================================
+   * 弹窗（列出该省全部绣种）
+   * ============================================================ */
+  function openModal(regionName, list){
+    document.getElementById('mName').textContent = regionName;
+    document.getElementById('mCount').textContent =
+      list.length ? '收录 ' + list.length + ' 项绣种' : '';
+    const box = document.getElementById('mList');
+    box.innerHTML = '';
+
+    if(!list.length){
       const p = document.createElement('p');
       p.className = 'm-desc';
-      p.textContent = item.desc || '';
+      p.textContent = NO_DATA_TIP;
+      box.appendChild(p);
+    }else{
+      list.forEach(item => {
+        const art = document.createElement('div');
+        art.className = 'm-art';
 
-      art.append(h, d, wrap, p);
-      box.appendChild(art);
-    });
+        const h = document.createElement('h3');
+        h.className = 'm-type';
+        h.textContent = item.name;
+
+        const d = document.createElement('div');
+        d.className = 'm-divider';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'm-img-wrap';
+        if(item.img){
+          const img = document.createElement('img');
+          img.src = item.img;
+          img.alt = item.name + '示例';
+          wrap.appendChild(img);
+        }else{
+          const ph = document.createElement('span');
+          ph.className = 'm-img-ph';
+          ph.textContent = '图片待补充';
+          wrap.appendChild(ph);
+        }
+
+        const p = document.createElement('p');
+        p.className = 'm-desc';
+        p.textContent = item.desc || '';
+
+        art.append(h, d, wrap, p);
+        box.appendChild(art);
+      });
+    }
+
+    document.getElementById('overlay').hidden = false;
   }
-
-  document.getElementById('overlay').hidden = false;
-}
-function closeModal(){
-  document.getElementById('overlay').hidden = true;
-}
-document.getElementById('overlay').addEventListener('click', e => {
-  if(e.target.id === 'overlay') closeModal();
-});
-document.getElementById('closeBtn').addEventListener('click', closeModal);
-document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
-
-/* ============================================================
- * 四、加载失败提示（file:// 直接打开会被浏览器拦截 fetch）
- * ============================================================ */
-function showLoadError(){
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;inset:0;z-index:99;background:#f5f0e1;'
-    + 'display:flex;align-items:center;justify-content:center;';
-  el.innerHTML =
-    '<div style="max-width:560px;text-align:center;line-height:2.1;color:#2c2c2c;padding:0 24px;">' +
-      '<h2 style="font-size:22px;letter-spacing:6px;margin-bottom:16px;">无法加载地图数据</h2>' +
-      '<p>没有找到 <b>中国地图数据.json</b>，或浏览器禁止了本地文件读取。</p>' +
-      '<p style="font-size:13px;color:#5a4e3c;margin-top:12px;">' +
-        '请确保本 HTML 与 <b>中国地图数据.json</b> 在同一目录，' +
-        '并用本地服务器打开。最简单的方法：<br/>' +
-        '双击本目录下的 <b>启动地图.py</b>，浏览器会自动打开页面。' +
-      '</p>' +
-    '</div>';
-  document.body.appendChild(el);
-}
-
-init();
-</script>
-</body>
-</html>
+  function closeModal(){
+    document.getElementById('overlay').hidden = true;
+  }
+  document.getElementById('overlay').addEventListener('click', e => {
+    if(e.target.id === 'overlay') closeModal();
+  });
+  document.getElementById('closeBtn').addEventListener('click', closeModal);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
+})();
+</script></body></html>
