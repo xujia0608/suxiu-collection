@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苏绣文旅地图 · 指尖上的江南</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: "KaiTi","STKaiti","Microsoft YaHei",serif; color: #3a2f22; overflow: hidden; background: #f5f0e1; }
+  .app { display: flex; height: 100vh; }
+
+  /* ============ 侧边栏 ============ */
+  #sidebar { width: 300px; flex: 0 0 300px; background: #fffdf5; display: flex; flex-direction: column; overflow: hidden;
+    box-shadow: 2px 0 12px rgba(122,105,70,.18); z-index: 40; transition: margin-left .25s ease; border-right: 1px solid #d8cfba; }
+  #sidebar.collapsed { margin-left: -300px; }
+  .sb-head { padding: 16px 16px 12px; display: flex; align-items: center; justify-content: space-between; border-bottom: 2px dashed rgba(122,105,70,.3); }
+  .sb-head .t { font-size: 18px; font-weight: 700; color: #386a76; letter-spacing: 2px; }
+  .sb-head .t .n { color: #9c3328; }
+  #sbToggle { border: 1.5px solid #7d6240; background: #fffdf5; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 15px; color: #7d6240; }
+  #sbToggle:hover { background: #f0e9d8; }
+  .sb-search { padding: 10px 14px; }
+  .sb-search input { width: 100%; padding: 8px 12px; border: 1.5px solid #d8cfba; border-radius: 8px; font-size: 13px; outline: none; background: #fffdf5; color: #3a2f22; font-family: inherit; }
+  .sb-search input:focus { border-color: #386a76; }
+  .sb-cats { padding: 0 12px 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1.5px solid #d8cfba; background: #fffdf5; border-radius: 20px; padding: 4px 11px; font-size: 12px; cursor: pointer; color: #7c7163; transition: all .15s ease; }
+  .chip:hover { border-color: #386a76; color: #386a76; }
+  .chip.on { background: #386a76; border-color: #386a76; color: #fff; }
+  #spotList { flex: 1; overflow-y: auto; padding: 6px 10px 16px; }
+  #spotList::-webkit-scrollbar { width: 6px; }
+  #spotList::-webkit-scrollbar-thumb { background: #d5cbb4; border-radius: 3px; }
+  .spot { display: flex; align-items: center; gap: 9px; padding: 9px 8px; border-radius: 8px; cursor: pointer; transition: background .12s ease; }
+  .spot:hover { background: rgba(56,106,118,.08); }
+  .spot .s-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; border: 1.5px solid #fffdf5; box-shadow: 0 0 0 1.5px currentColor; }
+  .spot .s-name { font-size: 14px; font-weight: 600; color: #3a2f22; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .spot .s-region { margin-left: auto; font-size: 11px; color: #9a8f7d; white-space: nowrap; }
+  .sb-empty { padding: 24px 12px; text-align: center; color: #a5a294; font-size: 13px; }
+  .sb-count { padding: 0 16px 10px; font-size: 12px; color: #9a8f7d; }
+
+  /* ============ 地图区 ============ */
+  .map-wrap { flex: 1; position: relative; min-width: 0; }
+  #map { position: absolute; inset: 0; filter: sepia(.15) saturate(.9) contrast(.98) brightness(1.02); }
+
+  /* 封面 */
+  #hero { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(245,240,225,.35), rgba(245,240,225,.7)); }
+  .hero-card { position: relative; text-align: center; padding: 40px 50px; background: #fffdf5; color: #3a2f22;
+    border: 2.5px solid #7d6240; border-radius: 16px 20px 15px 19px / 18px 14px 17px 15px;
+    box-shadow: 7px 9px 0 rgba(122,105,70,.18), 0 18px 44px rgba(0,0,0,.28); transform: rotate(-1.2deg); }
+  .hero-kicker { font-size: 13px; letter-spacing: 6px; color: #8a7f6c; }
+  .hero-card h1 { font-size: 36px; letter-spacing: 6px; margin: 12px 0 8px; color: #386a76; font-weight: 700; }
+  .hero-card h1 span { color: #9c3328; }
+  .hero-sub { font-size: 14px; color: #8a7f6c; margin-bottom: 26px; }
+  .hero-btns { display: flex; gap: 12px; justify-content: center; }
+  .btn-primary { border: 2.5px solid #7d6240; background: #386a76; color: #fff; font-size: 15px; font-weight: 600; padding: 13px 28px; border-radius: 12px 16px 12px 16px / 14px 11px 14px 11px; cursor: pointer; box-shadow: 4px 5px 0 rgba(122,105,70,.25); font-family: inherit; transform: rotate(-.8deg); }
+  .btn-primary:hover { background: #2c5560; }
+  .btn-ghost { border: 2.5px solid #7d6240; background: #fffdf5; color: #3a2f22; font-size: 14px; padding: 12px 22px; border-radius: 12px 16px 12px 16px / 14px 11px 14px 11px; cursor: pointer; box-shadow: 3px 4px 0 rgba(122,105,70,.2); font-family: inherit; transform: rotate(.6deg); }
+  .btn-ghost:hover { background: #fff; }
+  .stamp { position: absolute; top: 14px; right: 18px; width: 54px; height: 54px; background: #9c3328; color: #fff; font-size: 16px; line-height: 1.15;
+    display: flex; align-items: center; justify-content: center; text-align: center; border-radius: 4px; transform: rotate(6deg); opacity: .92; letter-spacing: 2px; box-shadow: 1px 2px 4px rgba(0,0,0,.22); }
+
+  /* 悬浮按钮 */
+  #floatBtns { position: absolute; top: 18px; left: 18px; z-index: 30; display: none; flex-direction: column; gap: 8px; }
+  .fbtn { border: 2px solid #7d6240; background: #fffdf5; border-radius: 10px 14px 10px 14px / 12px 10px 12px 10px; padding: 10px 14px; font-size: 13px; font-weight: 600; color: #386a76; cursor: pointer; box-shadow: 3px 4px 0 rgba(122,105,70,.2); font-family: inherit; }
+  .fbtn:hover { background: #fff; }
+
+  /* 图例 */
+  .legend { position: absolute; bottom: 26px; left: 18px; z-index: 20; background: #fffdf5; border: 2px solid #7d6240; border-radius: 10px 14px 10px 14px / 12px 10px 12px 10px; padding: 10px 14px; box-shadow: 4px 5px 0 rgba(122,105,70,.14); font-size: 12px; color: #3a2f22; }
+  .legend .row { display: flex; align-items: center; gap: 7px; margin: 3px 0; }
+  .legend .dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(122,105,70,.35); }
+  .legend .cnt { color: #9a8f7d; margin-left: auto; padding-left: 14px; }
+
+  /* 标注：绣线色圆点 */
+  .marker { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    border: 3px solid #fffdf5; box-shadow: 0 0 0 2px var(--c), 2px 3px 0 rgba(74,59,44,.2), 0 6px 12px rgba(0,0,0,.2);
+    transition: transform .16s ease, box-shadow .16s ease; cursor: pointer; }
+  .marker .m-emoji { font-size: 15px; line-height: 1; }
+  .marker.hover { transform: scale(1.18); box-shadow: 0 0 0 2px var(--c), 3px 4px 0 rgba(74,59,44,.25), 0 10px 18px rgba(0,0,0,.28); }
+  .marker.active { transform: scale(1.22); }
+  .cluster { display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; border-radius: 50%;
+    background: #386a76; color: #fffdf5; font-size: 15px; font-weight: 700; font-family: inherit;
+    border: 3px solid #fffdf5; box-shadow: 0 0 0 2px #386a76, 2px 3px 0 rgba(74,59,44,.2); cursor: pointer; }
+
+  /* 信息窗 */
+  .info { position: relative; width: 300px; overflow: hidden; border-radius: 12px 16px 12px 16px / 14px 12px 14px 12px; box-shadow: 0 8px 28px rgba(0,0,0,.2); border: 2.5px solid #7d6240; background: #fffdf5; }
+  .info-close { position: absolute; top: 8px; right: 8px; z-index: 2; width: 24px; height: 24px; border: none; border-radius: 50%; background: rgba(0,0,0,.38); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
+  .info-close:hover { background: rgba(0,0,0,.6); }
+  .info-ph { height: 150px; display: flex; align-items: center; justify-content: center; color: #fffdf5; font-size: 16px; font-weight: 600; letter-spacing: 2px; text-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .info-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .info-bd { padding: 12px 14px 14px; }
+  .info-bd h3 { font-size: 16px; font-weight: 700; color: #3a2f22; }
+  .info-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+  .info-meta .cat { font-size: 11px; color: #fff; background: #386a76; border-radius: 4px; padding: 2px 7px; }
+  .info-bd .addr { margin-top: 7px; font-size: 12px; color: #9a8f7d; }
+  .info-bd .go { display: inline-block; margin-top: 10px; padding: 7px 18px; font-size: 13px; font-family: inherit; color: #fff; background: #9c3328; border: none; border-radius: 8px 10px 8px 10px / 9px 8px 9px 8px; cursor: pointer; text-decoration: none; box-shadow: 2px 3px 0 rgba(122,105,70,.25); }
+  .info-bd .go:hover { background: #842a21; }
+
+  .load-fail { position: absolute; inset: 0; z-index: 99; display: none; align-items: center; justify-content: center; background: #f5f0e1; font-size: 15px; color: #9c3328; text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <aside id="sidebar" class="collapsed">
+      <div class="sb-head">
+        <span class="t"><span class="n">苏绣</span> · 文旅地图</span>
+        <button id="sbToggle" title="收起列表">⟨</button>
+      </div>
+      <div class="sb-search"><input id="search" type="text" placeholder="搜索绣庄、艺术馆、丝绸…"></div>
+      <div class="sb-cats" id="cats"></div>
+      <div class="sb-count" id="count"></div>
+      <div id="spotList"></div>
+    </aside>
+
+    <div class="map-wrap">
+      <div id="map"></div>
+
+      <div id="hero">
+        <div class="hero-card">
+          <div class="stamp">苏绣</div>
+          <div class="hero-kicker">SHENGXIU · 指尖上的江南</div>
+          <h1>苏绣<span>·</span>文旅地图</h1>
+          <div class="hero-sub">镇湖绣品街 · 大师工作室 · 丝绸博物馆 · 绣坊绣庄</div>
+          <div class="hero-btns">
+            <button id="heroBrowse" class="btn-primary">☰ 绣坊列表</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="floatBtns">
+        <button class="fbtn" id="fbtnList">☰ 绣坊列表</button>
+      </div>
+
+      <div class="legend" id="legend"></div>
+
+      <div class="load-fail" id="loadFail">高德地图 CDN 加载失败：请检查网络连接。</div>
+    </div>
+  </div>
+
+  <script>
+    window._AMapSecurityConfig = { securityJsCode: "" };
+  </script>
+  <script>document.write('<scr' + 'ipt src="https://webapi.amap.com/maps?v=2.0&key=01f51c8ffdabbe7cc007b88a48809ee0"></scr' + 'ipt>');</script>
+
+  <script>
+  const POIS = [{"id": "B0FFHEUK5Y", "name": "苏工苏绣(苏州平江历史文化街区店)", "cat": "studio", "lng": 120.634765, "lat": 31.309964, "addr": "白塔东路65号平江路(临顿路地铁站5号口步行370米)", "type": "购物服务;专卖店;珠宝首饰工艺品", "pic": "https://store.is.autonavi.com/showpic/cb381a1c43fec00c989c2d6e7719610e"}, {"id": "B0200184IG", "name": "苏绣批发", "cat": "market", "lng": 120.34615, "lat": 31.333738, "addr": "绣品街133号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/1dbada8f14d5ad19008c78ca637772ca"}, {"id": "B0FFGW2W9V", "name": "王艺绣·苏绣旗袍", "cat": "studio", "lng": 120.566439, "lat": 31.33325, "addr": "虎阜路999号虎丘婚纱城F1", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/3d116768cc40cc92aa33927efce00734"}, {"id": "B0FFGWMNMZ", "name": "苏绣丝绸包", "cat": "silk", "lng": 120.570017, "lat": 31.309825, "addr": "枫桥路28-26号附近", "type": "购物服务;服装鞋帽皮具店;服装鞋帽皮具店", "pic": "https://store.is.autonavi.com/showpic/57ab0a8d0c375e2b787b58d984499d54"}, {"id": "B0MD97PMP2", "name": "苏州苏绣博物馆", "cat": "gallery", "lng": 120.603649, "lat": 31.313815, "addr": "阊胥路与南浩街交叉口南20米", "type": "科教文化服务;博物馆;博物馆", "pic": ""}, {"id": "B0HKLUU2BN", "name": "金福苏绣", "cat": "studio", "lng": 120.343181, "lat": 31.328338, "addr": "西华路与东城路交叉口西140米", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/12fbde966011c3e12c25bbec52c61b70"}, {"id": "B0HRZMMMV8", "name": "苏绣天下", "cat": "studio", "lng": 120.347056, "lat": 31.332223, "addr": "绣品街与绣馆街交叉口东南240米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/9a9c5fa75359f65ba53780cdb6b6409d"}, {"id": "B0HAMZ1ZTO", "name": "壹间苏绣工作室", "cat": "studio", "lng": 120.346916, "lat": 31.332828, "addr": "绣品街118-1号", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/82ac33a85dd19e491075edb93eaf6842"}, {"id": "B0L2X7Y7OA", "name": "奶奶苏绣", "cat": "studio", "lng": 120.345084, "lat": 31.339847, "addr": "镇湖街道贡山路马桥4组127号", "type": "生活服务;美容美发店;美容美发店", "pic": "https://store.is.autonavi.com/showpic/cb22fcc8579d76d65c3e69c3ef2f7968"}, {"id": "B0L3V1JHSN", "name": "辉煌苏绣", "cat": "studio", "lng": 120.345669, "lat": 31.336801, "addr": "绣品街与渚镇路交叉口南140米", "type": "购物服务;专卖店;专营店", "pic": ""}, {"id": "B0H1OAQNDR", "name": "皋蓉苏绣镇湖店", "cat": "studio", "lng": 120.345752, "lat": 31.335077, "addr": "高新区镇湖绣品行97号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/107b5e2922f83db3497a8990e1de38aa"}, {"id": "B0MDMXZKLG", "name": "苏绣仓库", "cat": "studio", "lng": 120.605568, "lat": 31.330308, "addr": "苏站路1599号好百年商业广场", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0LKXRPBAS", "name": "藏绣阁苏绣艺术馆", "cat": "gallery", "lng": 120.344175, "lat": 31.337512, "addr": "镇湖绣品街诸镇路1201-11号", "type": "科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/0c875433516f3b31bcd41220052a0489"}, {"id": "B02001B9RS", "name": "卢福英苏绣制作中心(苏州平江历史文化街区店)", "cat": "studio", "lng": 120.634446, "lat": 31.311364, "addr": "平江街道平江路34号苏州平江历史文化街区", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/220cafe8feb3a1247f585689f8daa8a5"}, {"id": "B0LKG51PF1", "name": "苏绣华服", "cat": "studio", "lng": 120.347592, "lat": 31.330217, "addr": "绣品街与西华路交叉口西北60米", "type": "购物服务;服装鞋帽皮具店;服装鞋帽皮具店", "pic": ""}, {"id": "B0FFK871GF", "name": "金鸡湖景区-苏绣雕塑", "cat": "studio", "lng": 120.708041, "lat": 31.319937, "addr": "金鸡湖街道金鸡湖景区北侧", "type": "风景名胜;风景名胜相关;旅游景点", "pic": "https://aos-comment.amap.com/B0FFK871GF/comment/3D5FAF6D_D120_4616_A709_ACBC0742FAAB_L0_001_2000_150_1767343540663_53600388.jpg"}, {"id": "B02001BYTF", "name": "红鲤鱼创意苏绣馆", "cat": "gallery", "lng": 120.345686, "lat": 31.337466, "addr": "绣品街364号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/868fe03f4b9983d4eaa212eddaefa7e5"}, {"id": "B0KAGAPJGD", "name": "朱氏苏绣艺术", "cat": "studio", "lng": 120.345163, "lat": 31.337228, "addr": "绣品街339-1号", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/46d68f29bc37a0678c0d2021e69051dc"}, {"id": "B0KRFYKG9B", "name": "欢喜喆苏绣工作室", "cat": "studio", "lng": 120.358495, "lat": 31.345693, "addr": "平绣雅苑62幢2302室", "type": "生活服务;美容美发店;美容美发店", "pic": "https://store.is.autonavi.com/showpic/a6674fbe9efa98993bfce63edb11a7d7"}, {"id": "B0FFGVYXSG", "name": "苏州古艺苏绣艺术有限公司", "cat": "studio", "lng": 120.523175, "lat": 31.293875, "addr": "紫金路85号一楼", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/f21d35acabf317d211521a5328b28540"}, {"id": "B0IGS56V6U", "name": "娇古苏绣", "cat": "studio", "lng": 120.674253, "lat": 31.145962, "addr": "庞南路998号MAX科技园22栋101号", "type": "公司企业;公司;公司", "pic": "https://aos-comment.amap.com/B0IGS56V6U/comment/B1F2CD9E_2A27_4953_A9A6_06CCCBF1CFD8_L0_001_1280_170_1766817116520_71143426.jpg"}, {"id": "B0L1SZP9KU", "name": "绣娘街苏绣艺术工作室", "cat": "school", "lng": 120.345075, "lat": 31.334275, "addr": "苏秀天地138号", "type": "科教文化服务;培训机构;培训机构", "pic": "https://store.is.autonavi.com/showpic/da4092ecec758fe31c08cf3eed34ebc2"}, {"id": "B0M6TR5XZS", "name": "苏绣研创", "cat": "studio", "lng": 120.613475, "lat": 31.310975, "addr": "景德路274号环秀山庄", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0200161TF", "name": "云帆苏绣艺术", "cat": "school", "lng": 120.344259, "lat": 31.338049, "addr": "诸镇路1226号", "type": "科教文化服务;培训机构;培训机构", "pic": "https://store.is.autonavi.com/showpic/15b3233520a0505be98c73065d6fb29d"}, {"id": "B0LUNU9067", "name": "宁朵苏绣", "cat": "studio", "lng": 120.876806, "lat": 31.458468, "addr": "巴城镇巴城老街大街1号", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/31b2dab2e8f609ff56f8f0e8ccb7864d"}, {"id": "B0JKS92M2I", "name": "王先生苏绣", "cat": "studio", "lng": 120.345907, "lat": 31.335842, "addr": "绣品街与绣馆街交叉口北180米", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/ffe8f4c8431b7610498ac8626fa535c8"}, {"id": "B0FFJY5TRP", "name": "中国苏绣协会", "cat": "studio", "lng": 120.343585, "lat": 31.333735, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区(西南角)", "type": "政府机构及社会团体;社会团体;行业协会", "pic": "https://store.is.autonavi.com/showpic/2cfd955140b68306873d8718153045c6"}, {"id": "B0HUF5XI6E", "name": "臻黹191苏绣工作室", "cat": "studio", "lng": 120.346991, "lat": 31.331848, "addr": "绣品街与绣馆街交叉口南280米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/cd489a05fe4b12eaa7353343a1ac47c3"}, {"id": "B0L3M7M74T", "name": "金燕子苏绣华服", "cat": "studio", "lng": 120.344925, "lat": 31.328125, "addr": "东城路与西华路交叉口东南80米", "type": "购物服务;服装鞋帽皮具店;服装鞋帽皮具店", "pic": ""}, {"id": "B0KRPXJMHB", "name": "苏绣严选", "cat": "market", "lng": 120.738505, "lat": 31.624601, "addr": "万利南街与招商南路交叉口西北140米", "type": "购物服务;购物相关场所;购物相关场所", "pic": ""}, {"id": "B0K32H5QYY", "name": "甄甄苏绣", "cat": "studio", "lng": 120.72023, "lat": 31.601211, "addr": "燕泾路与王二溇路交叉口西40米", "type": "生活服务;美容美发店;美容美发店", "pic": "https://store.is.autonavi.com/showpic/036d09e40173ed4724d796e80d9899a1"}, {"id": "B0FFFF6Z8O", "name": "天福茗茶(苏绣店 )", "cat": "studio", "lng": 120.672325, "lat": 31.316925, "addr": "苏州市工业园区苏绣路89号恒宇广场b座", "type": "购物服务;专卖店;专营店", "pic": "https://img.alicdn.com/imgextra/i2/O1CN01erP0Yo1z8STtUtIDp_!!6000000006669-0-tps-750-750.jpg"}, {"id": "B0HUF5W9EJ", "name": "艺之源绣庄", "cat": "studio", "lng": 120.34601, "lat": 31.33757, "addr": "镇湖街道绣品街380号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/6b7256621d3002e0397d8b2c3ea28cc1"}, {"id": "B02001876W", "name": "繁星绣庄", "cat": "studio", "lng": 120.346098, "lat": 31.335065, "addr": "镇湖绣品街48号", "type": "购物服务;专卖店;专营店|公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/2c40dfad015f50acba932d0580181a7a"}, {"id": "B0FFLCQ9G2", "name": "建波绣庄", "cat": "studio", "lng": 120.346219, "lat": 31.334337, "addr": "绣品街与绣馆街交叉口东北20米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/235fcf585d6e24ad01cfabc0fe484893"}, {"id": "B0IUKUZ1P9", "name": "御品坊绣庄", "cat": "studio", "lng": 120.346271, "lat": 31.333472, "addr": "新区绣品街143号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/fd3863908c8ad83a860372bb7cff98d6"}, {"id": "B02001874B", "name": "小石头绣庄", "cat": "studio", "lng": 120.346857, "lat": 31.332818, "addr": "绣品街120号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/5e6724a806d4ca7381d6bb9e45e64915"}, {"id": "B0G3XYCMK9", "name": "一品绣庄", "cat": "studio", "lng": 120.346037, "lat": 31.333896, "addr": "镇湖镇绣品街125号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/74c64233be5c8762f6359193976d37d8"}, {"id": "B02001866P", "name": "锦艺园绣庄", "cat": "studio", "lng": 120.347404, "lat": 31.331437, "addr": "绣品街166号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/81a58f0159c764fcf139526e47648763"}, {"id": "B02001842Z", "name": "芳芳绣庄", "cat": "studio", "lng": 120.3455, "lat": 31.336215, "addr": "绣品街313号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/69cc3408d5d51e0bf9cc0882c80e24ca"}, {"id": "B0G22ST59U", "name": "御袍绣庄", "cat": "studio", "lng": 120.346872, "lat": 31.332029, "addr": "绣品街185号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/47a8472ea80bf8e1e5aba3963ec90d2a"}, {"id": "B0FFFOZG48", "name": "马建娣绣庄", "cat": "studio", "lng": 120.344303, "lat": 31.334082, "addr": "绣馆街5-4号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/8a4b84c59922492b85c16f0582a62b1a"}, {"id": "B0200186J2", "name": "文娟绣庄", "cat": "studio", "lng": 120.345684, "lat": 31.336712, "addr": "绣品街340号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/2f46499549d656a33c24537573ba4919"}, {"id": "B0200184GN", "name": "腾龙绣庄", "cat": "studio", "lng": 120.34585, "lat": 31.336333, "addr": "绣品街95号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/172d05e2b6fcf06217876c45fed2efde"}, {"id": "B020017SFM", "name": "郁丽芳姐妹绣庄", "cat": "studio", "lng": 120.345761, "lat": 31.336252, "addr": "镇湖街道绣品街330号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/dbb8b8773ea85ec04676ccf0120b1d48"}, {"id": "B0HRPN0MR2", "name": "青松绣庄", "cat": "studio", "lng": 120.345612, "lat": 31.33561, "addr": "绣品街与绣馆街交叉口北160米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/38888f6d67b0aa9d99546ee1d34ecc29"}, {"id": "B02001855H", "name": "雅芳绣庄", "cat": "studio", "lng": 120.346787, "lat": 31.332065, "addr": "镇湖绣品街161号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/38ba4b4e06e3da043ab5a5190435b59e"}, {"id": "B0FFGBITE7", "name": "小英绣庄", "cat": "studio", "lng": 120.346204, "lat": 31.335117, "addr": "镇湖街道绣品街36号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/dea2b90bd7af7c773c04190d01393af5"}, {"id": "B0200184XJ", "name": "舒苑美术绣庄", "cat": "studio", "lng": 120.345374, "lat": 31.336697, "addr": "绣品街325号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/3b95ac6b51bb0b664b856e75b652bd94"}, {"id": "B0HA79YXE2", "name": "勤珍绣庄", "cat": "studio", "lng": 120.346069, "lat": 31.334618, "addr": "绣品街52号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/cf98807323502da7135a1025dae637e3"}, {"id": "B02001HQNS", "name": "苏州江南绣庄", "cat": "studio", "lng": 120.510749, "lat": 31.252652, "addr": "木渎镇香溪西路15号", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/69d9d00430e0007c64c8c45576da2828"}, {"id": "B0FFMD60Y6", "name": "丹东九如绣庄(镇湖店)", "cat": "studio", "lng": 120.345906, "lat": 31.335259, "addr": "绣品街与绣馆街交叉口北120米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/3da0ce4f1a4ef31d9bc9692ba7447cb8"}, {"id": "B0MRA6XJ4N", "name": "艺缘绣庄", "cat": "studio", "lng": 120.34533, "lat": 31.336967, "addr": "绣品街与东城路交叉口南120米", "type": "购物服务;专卖店;专营店", "pic": ""}, {"id": "B0GKCKQM5X", "name": "周丽娟绣庄", "cat": "studio", "lng": 120.347957, "lat": 31.330407, "addr": "绣品街与西华路交叉口北60米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/f9a7219e766fc7825e7ccb70b82e1dd7"}, {"id": "B0ID7AS1RB", "name": "琴芬绣庄", "cat": "studio", "lng": 120.343928, "lat": 31.334996, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区(西北角)", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/20babfab7a51fe8ce9b135b9552e4705"}, {"id": "B0MBYO6328", "name": "清琪绣画绣庄", "cat": "studio", "lng": 120.346475, "lat": 31.332625, "addr": "绣品街与绣馆街交叉口南180米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/809bf443e0df7738dd136207d123c144"}, {"id": "B0HDGLOKWI", "name": "珍曦阁绣庄", "cat": "studio", "lng": 120.346019, "lat": 31.335367, "addr": "绣品街与绣馆街交叉口北120米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/10fe8fb360ec809a1c40fb61ae267796"}, {"id": "B0GKVZ2IZQ", "name": "姚国琴绣庄", "cat": "studio", "lng": 120.346834, "lat": 31.332166, "addr": "绣品街与绣馆街交叉口南240米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/9db0ba6183649a58d54e81078a21a5af"}, {"id": "B02001EMDT", "name": "彬彬绣庄", "cat": "studio", "lng": 120.904274, "lat": 31.742776, "addr": "浦江路浦江新村", "type": "公司企业;公司企业;公司企业", "pic": "https://store.is.autonavi.com/showpic/8fa891b781a23d73b656979d99f8e539"}, {"id": "B0GRMRZBTZ", "name": "姜雷绣庄", "cat": "studio", "lng": 120.345519, "lat": 31.336127, "addr": "绣品街311号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/982e07f7a0645140396d092b18c253fd"}, {"id": "B0K3J1HD33", "name": "郁氏姐妹绣庄", "cat": "studio", "lng": 120.346536, "lat": 31.332826, "addr": "绣品街与绣馆街交叉口南160米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/255ba36fea39a18c0307297e380dd4f3"}, {"id": "B0FFKIQOVX", "name": "雅韵绣庄姚秋英刺绣工作室", "cat": "studio", "lng": 120.347568, "lat": 31.331157, "addr": "镇湖绣品街180号", "type": "购物服务;专卖店;专营店|生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/3d71a912d8008324e486f3b610204bc0"}, {"id": "B0FFF2KIKH", "name": "姐妹绣品", "cat": "studio", "lng": 120.348414, "lat": 31.329596, "addr": "绣品街236号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/f305729a2df812db3cdc3e1f8fdc1277"}, {"id": "B0200184OF", "name": "姚红英刺绣艺术工作室", "cat": "studio", "lng": 120.344664, "lat": 31.338134, "addr": "渚镇路1212号", "type": "购物服务;专卖店;礼品饰品店|购物服务;家居建材市场;家居建材市场", "pic": "https://store.is.autonavi.com/showpic/c986cbb96538b2d111622684ec5c06ce"}, {"id": "B0G3XAF12W", "name": "朱卫红刺绣艺术", "cat": "studio", "lng": 120.345953, "lat": 31.334431, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区内(东侧)", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/ab8cd1c4f00f0d2a8323978fe9a2bc37"}, {"id": "B0L1KCUTOK", "name": "丝情画意绣庄锈品街26号", "cat": "studio", "lng": 120.345921, "lat": 31.335293, "addr": "绣品街26号", "type": "生活服务;美容美发店;美容美发店", "pic": "https://store.is.autonavi.com/showpic/1e46d26455e8ed55a7ffbdf812e116bb"}, {"id": "B02001BJHT", "name": "鑫马刺绣", "cat": "studio", "lng": 121.283771, "lat": 31.504452, "addr": "浏河镇水闸南长江东路", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/0ae221961d920433e16e7e9cb42fcd68"}, {"id": "B020016B0K", "name": "新达刺绣", "cat": "studio", "lng": 120.679575, "lat": 30.904225, "addr": "盛泽镇大东村234组(交警中队对面)", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/b6551bccb1facd2e5ffdc1eb6e598334"}, {"id": "B0FFMGQEZM", "name": "富鑫刺绣", "cat": "studio", "lng": 120.711433, "lat": 31.59229, "addr": "莫城镇环来泾路160号", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/b998f66b961a705750d69c462da9edc2"}, {"id": "B0FFJ3PV2B", "name": "绸缎世家", "cat": "silk", "lng": 120.346716, "lat": 31.333077, "addr": "绣品街110号", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/f1eb8c2ee36d38e3205f4d5832f22dc0"}, {"id": "B0HROUJMMB", "name": "绣玲珑(苏州)刺绣艺术有限公司", "cat": "studio", "lng": 120.519699, "lat": 31.257912, "addr": "木渎商城24-6号(渎川桥地铁站2东南口步行390米)", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/d1ae5f10b690091821c8fe4aeab577de"}, {"id": "B0FFI9SR5L", "name": "鸿达刺绣", "cat": "studio", "lng": 120.679175, "lat": 31.754925, "addr": "凤凰镇港口清水村老光宇内", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/97537c56cc1e2fa2ae1e6af6c138e27c"}, {"id": "B0FFFQ7SCL", "name": "苏州宏宝刺绣工艺有限公司", "cat": "studio", "lng": 120.412051, "lat": 31.286785, "addr": "光福镇金墩路(下绞工业小区6号房)", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/abe07e0f80728178f0db9e2e29ac9b48"}, {"id": "B0FFGCAZ96", "name": "朱寿珍刺绣艺术工作室", "cat": "studio", "lng": 120.344547, "lat": 31.338061, "addr": "渚镇路1218号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/b1fc6d0e12334528b8e5c94fe6d1e3e5"}, {"id": "B0G0L1JX6C", "name": "苏州万祥刺绣", "cat": "studio", "lng": 120.346075, "lat": 31.334975, "addr": "镇湖镇绣品街46-1号万祥刺绣", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/9aeb83ea95d78371012c438cc2907b30"}, {"id": "B0FFJ3PVBU", "name": "李猛刺绣批发", "cat": "studio", "lng": 120.346373, "lat": 31.333325, "addr": "绣品街145号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/2bf9a7f044f65a0ea78854f9bf610345"}, {"id": "B0LK3C05RW", "name": "木兰刺绣.绣花", "cat": "studio", "lng": 120.706273, "lat": 31.598067, "addr": "莫干路286号B栋一楼", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/665a0cbdeca24b820000002896828687"}, {"id": "B02001BY8X", "name": "苏州任嘒闲刺绣艺术发展有限公司", "cat": "studio", "lng": 120.631424, "lat": 31.298668, "addr": "十全街641号", "type": "公司企业;公司;公司|科教文化服务;展览馆;展览馆", "pic": "https://store.is.autonavi.com/showpic/98c6b04a8d3ad1d5fa9ff080715cf98a"}, {"id": "B0JBK5KGII", "name": "与卿渡刺绣", "cat": "studio", "lng": 120.346504, "lat": 31.332982, "addr": "绣品街155号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/476c8412ee4e3d5d6f036a8c1d92c405"}, {"id": "B0I6HZWQDN", "name": "苏州市锦盛刺绣", "cat": "studio", "lng": 120.675925, "lat": 30.915025, "addr": "如意路康马商区", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/c09160b7191b5027f52746d2726ef28e"}, {"id": "B0LBMCTEO2", "name": "闵丹红刺绣", "cat": "studio", "lng": 120.344021, "lat": 31.337581, "addr": "高新区镇湖街道渚镇路1201-12室", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/e37d577d4c95620b565fe0b6096f01a1"}, {"id": "B0200184TM", "name": "顾氏刺绣", "cat": "studio", "lng": 120.345481, "lat": 31.336262, "addr": "绣品街315号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/0502c41a37daefdd06eb35d8e67d58c2"}, {"id": "B0FFGOPNU4", "name": "朱寿珍刺绣艺术馆", "cat": "gallery", "lng": 120.345508, "lat": 31.338242, "addr": "镇湖绣品街388号", "type": "购物服务;专卖店;专营店|科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/05e7fe6051c39db5ee53967d09c81506"}, {"id": "B0200184MS", "name": "陆裕刺绣精品馆", "cat": "gallery", "lng": 120.345509, "lat": 31.336087, "addr": "道绣品街309号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/7046707b95128ce366aa8fda704b97cd"}, {"id": "B0FFK6GMOT", "name": "吉晓花刺绣艺术馆", "cat": "gallery", "lng": 120.345713, "lat": 31.336139, "addr": "绣品街324号", "type": "购物服务;花鸟鱼虫市场;花卉市场", "pic": "https://store.is.autonavi.com/showpic/0f18512dd93239f50000002254574729?type=pic"}, {"id": "B0H16SZ7RH", "name": "皋桥丝绸", "cat": "silk", "lng": 120.611787, "lat": 31.315869, "addr": "东中市319号", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/9f2da25b0662fee26bbbebf28f30dd6b"}, {"id": "B02001BC90", "name": "马山工艺品厂刺绣店", "cat": "studio", "lng": 120.346662, "lat": 31.33264, "addr": "横塘街道绣品街165号", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/c1e674d8ea3c896d907e7c54abc43287"}, {"id": "B0FFFONQE7", "name": "天锦刺绣艺术", "cat": "studio", "lng": 120.347141, "lat": 31.332386, "addr": "镇湖街道绣品街132号", "type": "公司企业;公司企业;公司企业", "pic": "https://store.is.autonavi.com/showpic/a3ab85314e7096873b833e424a81b6aa"}, {"id": "B02001C59M", "name": "金怡刺绣", "cat": "studio", "lng": 121.071675, "lat": 31.694025, "addr": "璜泾镇雅鹿村雅飞线34号", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/ff06b3ac1606d640e5305e44f985787c"}, {"id": "B0FFH1EABB", "name": "钱菊凤刺绣艺术", "cat": "studio", "lng": 120.345977, "lat": 31.335423, "addr": "绣品街22号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/ce60a55106c88eb0eac245f56ad9f182"}, {"id": "B0MAD5I7BJ", "name": "久盈刺绣", "cat": "studio", "lng": 120.725702, "lat": 31.59137, "addr": "言里村村委会东南侧", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0FFG55GNR", "name": "苏州刺绣", "cat": "studio", "lng": 121.002128, "lat": 31.265894, "addr": "千灯古镇南大街95号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/8b013c101ca9e36175898c6d1cf1975b"}, {"id": "B02001CKWQ", "name": "钱建琴刺绣艺术馆", "cat": "gallery", "lng": 120.345613, "lat": 31.337058, "addr": "绣品街352号", "type": "购物服务;专卖店;专营店|科教文化服务;美术馆;美术馆", "pic": "https://store.is.autonavi.com/showpic/ddda8476027a457d33c2f6a05f610230"}, {"id": "B0G1UHQEFN", "name": "绣缕刺绣", "cat": "studio", "lng": 120.346835, "lat": 31.332247, "addr": "镇湖街道绣品街177号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/38771930f3304f6019a543409200d676"}, {"id": "B0ID7O6JGT", "name": "小唐刺绣", "cat": "studio", "lng": 120.347299, "lat": 31.331779, "addr": "绣品街160号", "type": "购物服务;家居建材市场;家居建材市场", "pic": "https://store.is.autonavi.com/showpic/376fac42053a315b824d77b21905b3f4"}, {"id": "B0LDUUFM81", "name": "梅峰刺绣", "cat": "studio", "lng": 121.201073, "lat": 31.476069, "addr": "陆渡街道中市东路20号", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0LGXL6RBB", "name": "蒋氏刺绣", "cat": "studio", "lng": 120.717125, "lat": 31.585425, "addr": "海逸产业园西南侧130米", "type": "公司企业;公司;公司|生活服务;生活服务场所;生活服务场所", "pic": ""}, {"id": "B0JKMHJS6R", "name": "阅聆刺绣工作室", "cat": "studio", "lng": 120.34842, "lat": 31.329509, "addr": "绣品街278号", "type": "生活服务;美容美发店;美容美发店", "pic": "https://store.is.autonavi.com/showpic/a0c063dd2594815c9844cf0e988381e5"}, {"id": "B0FFG4KH8T", "name": "惠福多精品刺绣", "cat": "studio", "lng": 120.872782, "lat": 31.26909, "addr": "西汇上塘街2号", "type": "购物服务;专卖店;专营店|购物服务;便民商店/便利店;便民商店/便利店", "pic": "https://store.is.autonavi.com/showpic/31fd3f7293405ae723dc51ba6ec50a42"}, {"id": "B0KRFMO100", "name": "白澜刺绣", "cat": "studio", "lng": 120.404476, "lat": 31.323643, "addr": "福东路1号1栋4楼", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/4cca6aaee768070ca5fa46951138842e"}, {"id": "B020018750", "name": "凯俊工艺精品刺绣", "cat": "studio", "lng": 120.347244, "lat": 31.331283, "addr": "绣品街205号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/49462533b338c26bbb8fdd6a84b2006c"}, {"id": "B0GUOS3TSP", "name": "腾腾刺绣", "cat": "studio", "lng": 120.346078, "lat": 31.334784, "addr": "高新区镇湖绣品街56号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/a3f39168bb225faea92252ce9474bf4d"}, {"id": "B0L1HCYB2D", "name": "正和刺绣", "cat": "studio", "lng": 120.345725, "lat": 31.334775, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区内(东侧)", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0IAU5YHPH", "name": "大唐刺绣", "cat": "studio", "lng": 120.347078, "lat": 31.332142, "addr": "镇湖街道绣品街138号", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/4e5df25f538465e9df2b1decf39f2f6b"}, {"id": "B0KD0SX9B6", "name": "金吴针刺绣", "cat": "studio", "lng": 120.562433, "lat": 31.347937, "addr": "苏州礼品商品城A区(虎北路地铁站4号口步行410米)", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/bc5370821398d3408d0989e512f7b13d"}, {"id": "B0JUMS7K7H", "name": "万顺刺绣", "cat": "studio", "lng": 120.750925, "lat": 31.529425, "addr": "阳澄湖镇陆巷村爱玛登对面", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0K6DX77F1", "name": "绣满罗刺绣", "cat": "studio", "lng": 120.347866, "lat": 31.329644, "addr": "西华路与绣品街交叉口西南20米", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/962d705c9037b929b5c70b03eae2f285"}, {"id": "B02001BYSF", "name": "苏州高新区姚卫娟刺绣工作室", "cat": "studio", "lng": 120.347447, "lat": 31.331355, "addr": "高新区镇湖绣品街172号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/0e796b1d5ec04c6614be4d8f2e603fea"}, {"id": "B0LG4UBN59", "name": "大古刺绣", "cat": "studio", "lng": 120.344457, "lat": 31.334703, "addr": "绣馆街6-3号", "type": "公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/0288e500cf40d82f93e452c4ec971abd"}, {"id": "B0JG3D2KUS", "name": "邹英姿刺绣艺术创意工作室", "cat": "studio", "lng": 120.347265, "lat": 31.331706, "addr": "绣品街156号", "type": "生活服务;美容美发店;美容美发店", "pic": ""}, {"id": "B0LRKXKSMG", "name": "强盛刺绣", "cat": "studio", "lng": 120.707425, "lat": 31.590675, "addr": "中心河路与徐家角路交叉口东180米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0HUFUXIGW", "name": "顾雪芳刺绣", "cat": "studio", "lng": 120.346656, "lat": 31.333232, "addr": "绣品街与绣馆街交叉口东南120米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/b824fae71bda93aff7e620ba38016522"}, {"id": "B0FFL8GOEC", "name": "康豪刺绣", "cat": "studio", "lng": 120.715475, "lat": 31.576649, "addr": "莫城大道193号", "type": "公司企业;公司;公司|生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/b9634eb098d42120863585d5650f7096"}, {"id": "B0KAVH9WZ7", "name": "彩英刺绣批发", "cat": "studio", "lng": 120.346839, "lat": 31.331818, "addr": "绣品街与西华路交叉口西北240米", "type": "购物服务;专卖店;礼品饰品店", "pic": "https://store.is.autonavi.com/showpic/5957073893ad853fdac774e676cdd237"}, {"id": "B0L16HS5P6", "name": "飞扬刺绣", "cat": "studio", "lng": 120.718299, "lat": 31.583857, "addr": "莫城大道 343 号(院内)", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0200184NH", "name": "黎明刺绣", "cat": "studio", "lng": 120.346186, "lat": 31.333634, "addr": "绣品街与绣馆街交叉口南60米", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/e97d7a651c42df4d084925520022dcee"}, {"id": "B0JUR1F1PK", "name": "庄秀丽刺绣", "cat": "studio", "lng": 120.345625, "lat": 31.337075, "addr": "绣品街323号", "type": "公司企业;公司;公司|生活服务;生活服务场所;生活服务场所", "pic": ""}, {"id": "B0M67AW78J", "name": "凯益刺绣", "cat": "studio", "lng": 120.654175, "lat": 31.884925, "addr": "兴园路与建工大道交叉口东北280米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0LUVDD6SK", "name": "小苏特种刺绣", "cat": "studio", "lng": 120.680425, "lat": 31.602875, "addr": "华强南路与东方路交叉口东北40米", "type": "公司企业;公司企业;公司企业|生活服务;生活服务场所;生活服务场所", "pic": ""}, {"id": "B0MGCRFJL1", "name": "达亨刺绣", "cat": "studio", "lng": 120.744875, "lat": 31.620675, "addr": "商城中路与富莲路交叉口北80米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0M6PRNLQ0", "name": "皋美林刺绣", "cat": "studio", "lng": 120.347825, "lat": 31.330775, "addr": "绣品街与西华路交叉口北100米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0MGM59XK0", "name": "苏州兰竹君邸刺绣艺术有限公司", "cat": "studio", "lng": 120.344625, "lat": 31.338125, "addr": "东城路与贡山路交叉口西60米", "type": "公司企业;公司企业;公司企业", "pic": ""}, {"id": "B0FFJ974MO", "name": "苏州聚名祥刺绣馆", "cat": "gallery", "lng": 120.343896, "lat": 31.334728, "addr": "绣馆街2-6号附近", "type": "购物服务;专卖店;专营店", "pic": ""}, {"id": "B0MANCQONP", "name": "凤雅阁刺绣花线批发部", "cat": "studio", "lng": 120.345875, "lat": 31.336075, "addr": "绣品街与绣馆街交叉口北200米", "type": "购物服务;家居建材市场;建材五金市场|购物服务;家居建材市场;布艺市场", "pic": ""}, {"id": "B0L0GL4RRY", "name": "利敏刺绣", "cat": "studio", "lng": 120.722025, "lat": 31.623125, "addr": "莫门路与元和路辅路交叉口东南40米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0L1PZ5FNK", "name": "翔文刺绣", "cat": "studio", "lng": 120.718075, "lat": 31.583625, "addr": "西南路与L33村道交叉口西南220米", "type": "公司企业;公司;公司", "pic": ""}, {"id": "B0ID7CGCXN", "name": "金利刺绣", "cat": "studio", "lng": 120.521428, "lat": 31.014798, "addr": "域水路与思进路交叉口西200米", "type": "购物服务;专卖店;专营店", "pic": ""}, {"id": "B0FFIU00RS", "name": "周丽琴刺绣艺术", "cat": "studio", "lng": 120.346032, "lat": 31.335443, "addr": "绣品街26号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/e5a9b83e8d3188690000003163924022"}, {"id": "B0H32A4YUS", "name": "聚名祥刺绣艺术", "cat": "studio", "lng": 120.346415, "lat": 31.333863, "addr": "绣品街与绣馆街交叉口东南40米", "type": "购物服务;专卖店;珠宝首饰工艺品", "pic": "https://store.is.autonavi.com/showpic/90ed9e92033ecd3b6593afc5a0f0ac13"}, {"id": "B0I3VZEF1V", "name": "吴中区光福卢燕刺绣艺术工作室", "cat": "studio", "lng": 120.403445, "lat": 31.300391, "addr": "光福工艺文化城三区1幢108", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/69ce51bb5e323c004e3aa26d144031d7"}, {"id": "B0KK24PACA", "name": "郁勤刺绣艺术工作室", "cat": "studio", "lng": 120.344367, "lat": 31.334652, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区", "type": "购物服务;专卖店;专营店|科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/e5ff3fd9c4b485409484e7d15dc26fdc"}, {"id": "B0H2673G0L", "name": "景和斋刺绣艺术", "cat": "studio", "lng": 120.345928, "lat": 31.334513, "addr": "镇湖绣品街111号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/ca27cc110045a77ef41a713a48a207f0"}, {"id": "B0H01OTTJJ", "name": "徐永慧刺绣艺术", "cat": "studio", "lng": 120.345425, "lat": 31.334325, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区内(东侧)", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/14cadf03b060738f9642ff29986340a1"}, {"id": "B0200184ZR", "name": "马学芳刺绣艺术", "cat": "studio", "lng": 120.346247, "lat": 31.333363, "addr": "绣品街139号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/d887f07bb9d9e6cf1cc8a3d992fb7a33"}, {"id": "B0H2KH83H6", "name": "姚惠珍刺绣艺术", "cat": "studio", "lng": 120.344233, "lat": 31.329655, "addr": "东城路12号", "type": "购物服务;专卖店;专营店|科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/ed40d653b15723ee992608637790159e"}, {"id": "B0FFFOQS8O", "name": "王琴刺绣艺术", "cat": "studio", "lng": 120.344462, "lat": 31.334677, "addr": "苏州市高新区镇湖街道绣馆街1号中国刺绣艺术馆景区", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/369d9c0fff34d582ee35d972ab15b9f7"}, {"id": "B0FFKHHK4Z", "name": "顾利芳刺绣工作室", "cat": "studio", "lng": 120.345661, "lat": 31.335631, "addr": "镇湖街道绣品街295号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/3d68b0d88d565cb60ae2500d01078fb2"}, {"id": "B0200186F2", "name": "方英刺绣艺术工作室", "cat": "studio", "lng": 120.346703, "lat": 31.332164, "addr": "绣品街179号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/6e1f27d4cbe6d25de75cb389322d5acd"}, {"id": "B02001CKD8", "name": "雪丽刺绣批发总汇", "cat": "studio", "lng": 120.345582, "lat": 31.337308, "addr": "苏州高新区综合保税区绣品街360号", "type": "购物服务;服装鞋帽皮具店;服装鞋帽皮具店", "pic": "https://store.is.autonavi.com/showpic/ba2434c49510b15843e6fe3eb26d817e"}, {"id": "B02001CL3Y", "name": "绣品街", "cat": "studio", "lng": 120.345469, "lat": 31.337559, "addr": "绣品街与渚镇路交叉口东南60米", "type": "购物服务;特色商业街;特色商业街", "pic": "https://store.is.autonavi.com/showpic/0b2d7cc9ddb06ab9af4d9cd9b80e5455"}, {"id": "B0FFHR67ZN", "name": "兰亭绣坊(绣品街)", "cat": "studio", "lng": 120.346673, "lat": 31.333183, "addr": "镇湖绣品街108号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/1c125947024d7028de558d46e2a5dac8"}, {"id": "B020018460", "name": "建峰绣品紫檀阁", "cat": "studio", "lng": 120.345855, "lat": 31.334791, "addr": "绣品街101号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/91568c03e60090f7e74a7bc25e18f469"}, {"id": "B0200076A7", "name": "梁雪芳刺绣艺术(绣品街)", "cat": "studio", "lng": 120.345401, "lat": 31.336382, "addr": "镇湖绣品街317号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/2bee0ba2ab51b7aa8442df4b1b3e0211"}, {"id": "B0200186YK", "name": "针艺绣坊", "cat": "studio", "lng": 120.347736, "lat": 31.330939, "addr": "镇湖绣品街192号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/f93c423fb1415d709a88e753f237919f"}, {"id": "B020018719", "name": "江南一绣(绣品街)", "cat": "studio", "lng": 120.347251, "lat": 31.331004, "addr": "绣品街与西华路交叉口西北140米", "type": "购物服务;专卖店;专营店", "pic": ""}, {"id": "B0200184U8", "name": "水乡绣品工艺阁", "cat": "studio", "lng": 120.345843, "lat": 31.334548, "addr": "绣品街113号附近", "type": "购物服务;专卖店;珠宝首饰工艺品", "pic": "https://store.is.autonavi.com/showpic/020e4f6d176173813de375866c5a4d13"}, {"id": "B0200184IN", "name": "绣真阁", "cat": "studio", "lng": 120.346199, "lat": 31.33347, "addr": "绣品街137号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/26e70cc6db837e3466ff8061382e50bf"}, {"id": "B0200184J9", "name": "聚绣精品艺术馆", "cat": "gallery", "lng": 120.345545, "lat": 31.335973, "addr": "绣品街307号", "type": "购物服务;专卖店;专营店|科教文化服务;美术馆;美术馆", "pic": "https://store.is.autonavi.com/showpic/82c2ec04a65a52997766417c5dacc170"}, {"id": "B0200186YM", "name": "雅艺精绣坊", "cat": "studio", "lng": 120.346242, "lat": 31.334596, "addr": "绣品街62号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/75b490e0a0d01bb0d84f26c4ccb4c7f8"}, {"id": "B0FFF2960N", "name": "明发精绣", "cat": "studio", "lng": 120.346231, "lat": 31.334656, "addr": "绣品街56号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/3daa804a89ab6df3a2f944a372d93f99"}, {"id": "B0FFH5HS6E", "name": "嫣然绣坊", "cat": "studio", "lng": 120.345891, "lat": 31.335927, "addr": "绣品街316号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/a452e4044a2fb38d47cdce23c90147c9"}, {"id": "B0J0FDL46H", "name": "龚美红苏绣艺术馆", "cat": "gallery", "lng": 120.346476, "lat": 31.333726, "addr": "绣品街88号", "type": "科教文化服务;美术馆;美术馆", "pic": "https://store.is.autonavi.com/showpic/f2571f567fb6e5eae9bb8e7f9be8dd8b"}, {"id": "B02001CKVU", "name": "镇湖一绣艺术馆", "cat": "gallery", "lng": 120.346252, "lat": 31.333204, "addr": "绣品街147号", "type": "科教文化服务;展览馆;展览馆|购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/f4b1e172857279ef1816ff21d5bd595d"}, {"id": "B0GR191KWI", "name": "濮凤娟刺绣艺术馆", "cat": "gallery", "lng": 120.345299, "lat": 31.337028, "addr": "绣品街337号", "type": "科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/0be7b1c2082be850a1e765354265d2fd"}, {"id": "B0H2KZ82H5", "name": "德丰绣品", "cat": "studio", "lng": 120.345331, "lat": 31.336904, "addr": "绣品街341-4号", "type": "购物服务;家居建材市场;布艺市场|公司企业;公司;公司", "pic": "https://store.is.autonavi.com/showpic/dca6b065311ba3337ee392f5fd561b34"}, {"id": "B020001288", "name": "苏州丝绸博物馆", "cat": "gallery", "lng": 120.618228, "lat": 31.322841, "addr": "人民路2001号", "type": "科教文化服务;博物馆;博物馆", "pic": "https://store.is.autonavi.com/showpic/8674f08ecc95da1cbe87eb44cf7d0f96"}, {"id": "B0FFHD3VPL", "name": "苏州丝绸博物馆少儿科普馆", "cat": "gallery", "lng": 120.618428, "lat": 31.323164, "addr": "人民路2001号(北寺塔地铁站5号西北口步行340米)", "type": "科教文化服务;科技馆;科技馆", "pic": "https://store.is.autonavi.com/showpic/ce2bce4a53e684d36b716a292490451d"}, {"id": "B0L21ASV6V", "name": "苏州丝绸博物馆未来馆", "cat": "gallery", "lng": 120.618293, "lat": 31.322838, "addr": "人民路辅路与校场桥路交叉口东南240米", "type": "科教文化服务;博物馆;博物馆", "pic": "https://store.is.autonavi.com/showpic/1816de056f6045700000003159004290?type=pic"}, {"id": "B0MU4M8QLG", "name": "苏州丝绸博物馆艺术中心(平江路店)", "cat": "gallery", "lng": 120.634651, "lat": 31.310656, "addr": "平江街道猫的天空之城概念书店平江路内(南侧)", "type": "科教文化服务;博物馆;博物馆", "pic": "https://store.is.autonavi.com/showpic/59cadae027974e7fcd269b8bf40edcce"}, {"id": "B0MA1CFAGG", "name": "震泽丝绸博物馆", "cat": "gallery", "lng": 120.506359, "lat": 30.918868, "addr": "震泽镇頔塘路3217号", "type": "科教文化服务;博物馆;博物馆", "pic": "https://store.is.autonavi.com/showpic/b51bc849367b54c50000003075284761?type=pic"}, {"id": "B02001BZPR", "name": "卢福英刺绣艺术馆", "cat": "gallery", "lng": 120.344927, "lat": 31.337215, "addr": "东渚街道镇湖街道绣品街339号", "type": "科教文化服务;美术馆;美术馆", "pic": "https://store.is.autonavi.com/showpic/090105afaf7f142e5a8c8669544daada"}, {"id": "B0LU9CD0I4", "name": "徐学清刺绣艺术馆", "cat": "gallery", "lng": 120.411367, "lat": 31.24134, "addr": "香山街道金舟路5号周派二楼", "type": "科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/c64dd36e202fc2fc2027634fa797f580"}, {"id": "B0FFL9WGNP", "name": "陈英华刺绣艺术馆", "cat": "gallery", "lng": 120.344427, "lat": 31.334738, "addr": "绣馆街6-2号", "type": "科教文化服务;美术馆;美术馆", "pic": "https://aos-cdn-image.amap.com/sns/ugccomment/c5929b45-f12c-43e6-b9a6-91531e0d46bf.jpg"}, {"id": "B0FFLKIZA4", "name": "汤晓红刺绣工作室", "cat": "studio", "lng": 120.345916, "lat": 31.334519, "addr": "苏州市虎丘区镇湖街道绣品街113号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/c59a23ae26676fa97f5e520e81c5a27c"}, {"id": "B0FFGAG1HH", "name": "陈红英刺绣艺术工作室", "cat": "studio", "lng": 120.344505, "lat": 31.33774, "addr": "镇湖绣品街341-14号", "type": "购物服务;专卖店;专营店|生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/7b51e8430ce391944395f29c46669058"}, {"id": "B0L3HS81WY", "name": "苏绣华裳刺绣工作室", "cat": "studio", "lng": 120.346009, "lat": 31.337599, "addr": "高新区镇湖绣品街378号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/96061d6ae6908165ee7a4ccef5517df4"}, {"id": "B0FFJ3PK79", "name": "陈晓霞刺绣艺术工作室", "cat": "studio", "lng": 120.347052, "lat": 31.332405, "addr": "虎丘区高新区镇湖街道绣品街130号", "type": "科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/516ba424404ef14f4f50367c6992155e"}, {"id": "B0JAC7IM7L", "name": "稷奕刺绣工作室", "cat": "studio", "lng": 120.346954, "lat": 31.332667, "addr": "绣品街122号", "type": "购物服务;专卖店;专营店|生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/ea6707395c7d322c32ea65aed1d10089"}, {"id": "B0L0KDP8VQ", "name": "周晓静刺绣工作室", "cat": "studio", "lng": 120.345998, "lat": 31.333954, "addr": "绣品街125号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/4c8170a945bf39367dba8d6dc3a577e5"}, {"id": "B0M6CLVTEX", "name": "徐红叶刺绣艺术工作室", "cat": "studio", "lng": 120.344289, "lat": 31.334271, "addr": "绣馆街5-3号", "type": "科教文化服务;科教文化场所;科教文化场所", "pic": "https://store.is.autonavi.com/showpic/5d6acc2f8cde60751a322ba2d3225a11"}, {"id": "B02001H63F", "name": "卢招娣刺绣大师工作室(花驳岸店)", "cat": "studio", "lng": 120.615111, "lat": 31.3122, "addr": "中街路68号", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/d26cd99f06c4038f93d41647b0da8700"}, {"id": "B0FFMALTSP", "name": "艺禅阁刺绣艺术工作室", "cat": "studio", "lng": 120.345359, "lat": 31.336951, "addr": "镇湖绣品街323号", "type": "购物服务;专卖店;礼品饰品店", "pic": "https://store.is.autonavi.com/showpic/c513476decb28a1deda8c0f8c88de6c8"}, {"id": "B0KAXDG2TJ", "name": "高新区镇湖匠心御绣刺绣工作室", "cat": "studio", "lng": 120.345391, "lat": 31.336833, "addr": "镇湖绣品街331-1号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/89bf12d3614730f83363e31035752a66"}, {"id": "B0KBT5WYB5", "name": "虎丘区百绣阁刺绣工作室", "cat": "studio", "lng": 120.345346, "lat": 31.336851, "addr": "镇湖绣品街331号", "type": "生活服务;生活服务场所;生活服务场所", "pic": "https://store.is.autonavi.com/showpic/908024af1ab3ca0c2df6406914639047"}, {"id": "B0FFIZ9V5F", "name": "万缕千丝刺绣工作室", "cat": "studio", "lng": 120.346414, "lat": 31.333122, "addr": "绣品街与绣馆街交叉口南120米", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/38f990ff8b2906dbc2f2c3d7c3724057"}, {"id": "B0HD9YY0ZN", "name": "郁胜娟刺绣工作室", "cat": "studio", "lng": 120.347043, "lat": 31.331699, "addr": "绣品街与西华路交叉口西北220米", "type": "购物服务;专卖店;礼品饰品店", "pic": "https://store.is.autonavi.com/showpic/c9ab880df4cd3fdf66f6c12f818295d4"}, {"id": "B0MDP6KOPU", "name": "湖扇禧堂刺绣工艺工作室", "cat": "studio", "lng": 120.347225, "lat": 31.330325, "addr": "绣品街与西华路交叉口西北100米", "type": "购物服务;购物相关场所;购物相关场所", "pic": ""}, {"id": "B0K1YZ5P15", "name": "蚕美娘丝绸店", "cat": "silk", "lng": 120.633582, "lat": 31.310505, "addr": "钮家巷28号", "type": "购物服务;购物相关场所;购物相关场所", "pic": "https://store.is.autonavi.com/showpic/e51031216207daa6f54586b749e2335a"}, {"id": "B0FFKTLWQ7", "name": "同乡蚕丝(金门国际商业广场店)", "cat": "silk", "lng": 120.579658, "lat": 31.310235, "addr": "金门国际商业广场菜场二楼5区58号", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/a2aba23a6338af289da8a1c781cb6f79"}, {"id": "B0IA3CXF0K", "name": "花之蚕丝绸(雪枫公寓1期店)", "cat": "silk", "lng": 120.578164, "lat": 31.310677, "addr": "金阊街道枫桥路698号雪枫公寓1期", "type": "购物服务;家居建材市场;家居建材市场", "pic": "https://store.is.autonavi.com/showpic/8bd9b6e3ae32a145533d99b166303e3b"}, {"id": "B0J33CV469", "name": "苏州蚕丝匠", "cat": "silk", "lng": 120.616799, "lat": 31.100882, "addr": "南厍小区498号", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/1bd2a9b1c8f904e508663867782ac56c"}, {"id": "B0GK55BLC1", "name": "郝太太蚕丝(纯阳路店)", "cat": "silk", "lng": 120.499788, "lat": 31.933455, "addr": "纯阳路与通用东路交叉口东南140米", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/047e9fe6cc9d7dc646302e023535310e"}, {"id": "B0IUP7W7GB", "name": "佃丝缘蚕丝", "cat": "silk", "lng": 120.432302, "lat": 31.950054, "addr": "金港镇中兴南路38号金港第二农贸市场", "type": "购物服务;专卖店;专营店", "pic": "https://store.is.autonavi.com/showpic/12ff5ade2084eaee97cd4591e2bb1a60"}, {"id": "B0MAYU1P4P", "name": "禧蚕丝绸", "cat": "silk", "lng": 120.406475, "lat": 31.293025, "addr": "福东路与田舍路交叉口南120米", "type": "购物服务;家居建材市场;布艺市场", "pic": "https://store.is.autonavi.com/showpic/bbcf72ed5fae16bd289c601c645b73ae"}];
+  const CATEGORIES = {
+    studio:  { label: '绣庄绣坊', emoji: '🧵', color: '#386a76' },
+    gallery: { label: '艺术馆博物馆', emoji: '🏛', color: '#9c3328' },
+    market:  { label: '绣品街市', emoji: '🏘', color: '#7d6240' },
+    silk:    { label: '丝绸文化', emoji: '🎀', color: '#2a6b6e' },
+    school:  { label: '教学体验', emoji: '📚', color: '#8e6cc8' }
+  };
+
+  if (!window.AMap) { document.getElementById('loadFail').style.display = 'flex'; }
+  else { initMap(); }
+
+  function initMap() {
+    var map = new AMap.Map('map', { center: [120.36, 31.32], zoom: 11, viewMode: '2D', resizeEnable: true });
+    window._map = map;
+
+    var currentInfo = null;
+
+    // 高德 2.0 MarkerCluster：传坐标数据数组（lnglat + extData），插件自管 marker
+    var points = POIS.map(function (s) {
+      return { lnglat: [s.lng, s.lat], extData: s };
+    });
+
+    var cluster = null;
+    AMap.plugin('AMap.MarkerCluster', function () {
+      cluster = new AMap.MarkerCluster(map, points, {
+        gridSize: 60,
+        renderClusterMarker: function (context) {
+          // 2.0：必须 marker.setContent，return 不生效
+          var el = document.createElement('div');
+          el.className = 'cluster';
+          el.textContent = context.count;
+          context.marker.setContent(el);
+        },
+        renderMarker: function (context) {
+          // 2.0：数据在 context.data[0]（{lnglat, extData}），marker.getExtData() 为空
+          var d = context.data && context.data[0];
+          var s = d ? (d.extData || d) : context.marker.getExtData();
+          context.marker.setContent(markerHTML(s, ''));
+          context.marker.on('click', function () {
+            openInfo(s.lng, s.lat, s);
+          });
+          context.marker.on('mouseover', function () { context.marker.setContent(markerHTML(s, 'hover')); });
+          context.marker.on('mouseout', function () { context.marker.setContent(markerHTML(s, '')); });
+        }
+      });
+      // 点击聚合簇 → 放大一级（2.0：clusterData 在事件对象上）
+      cluster.on('click', function (e) {
+        var cd = e.clusterData;
+        if (cd && cd.length) {
+          var sl = 0, sy = 0;
+          for (var i = 0; i < cd.length; i++) { sl += cd[i].lnglat.lng; sy += cd[i].lnglat.lat; }
+          map.setZoomAndCenter(map.getZoom() + 1, [sl / cd.length, sy / cd.length], true);
+        }
+      });
+    });
+
+    function markerHTML(s, st) {
+      var c = CATEGORIES[s.cat].color;
+      return '<div class="marker' + (st === 'hover' ? ' hover' : '') + '" style="--c:' + c + '">'
+        + '<span class="m-emoji">' + CATEGORIES[s.cat].emoji + '</span></div>';
+    }
+
+    function openInfo(lng, lat, s) {
+      if (currentInfo) { currentInfo.close(); currentInfo = null; }
+      var el = document.createElement('div');
+      var c = CATEGORIES[s.cat];
+      el.className = 'info';
+      el.innerHTML =
+        '<button class="info-close" type="button">×</button>'
+        + '<div class="info-ph" style="background:linear-gradient(135deg,' + c.color + ',#7d6240)">'
+        + (s.pic ? '' : '<span>' + c.emoji + ' ' + s.name + '</span>') + '</div>'
+        + '<div class="info-bd"><h3>' + s.name + '</h3>'
+        + '<div class="info-meta"><span class="cat">' + c.emoji + ' ' + c.label + '</span></div>'
+        + '<p class="addr">📍 ' + s.addr + '</p>'
+        + '<a class="go" target="_blank" href="https://uri.amap.com/navigation?to=' + lng + ',' + lat + ',' + encodeURIComponent(s.name) + '&mode=car&src=szx">🚗 导航前往</a></div>';
+      currentInfo = new AMap.InfoWindow({ content: el, offset: new AMap.Pixel(0, -14), isCustom: true });
+      currentInfo.open(map, [lng, lat]);
+      var closeBtn = el.querySelector('.info-close');
+      if (closeBtn) closeBtn.addEventListener('click', function () { currentInfo.close(); currentInfo = null; });
+      var ph = el.querySelector('.info-ph');
+      if (s.pic) {
+        var img = document.createElement('img');
+        img.src = s.pic; img.alt = s.name; img.referrerPolicy = 'no-referrer';
+        img.onerror = function () { ph.innerHTML = '<span>' + c.emoji + ' ' + s.name + '</span>'; };
+        ph.appendChild(img);
+      }
+    }
+
+    // ---------- 侧边栏 ----------
+    var searchEl = document.getElementById('search');
+    var listEl = document.getElementById('spotList');
+    var countEl = document.getElementById('count');
+    var activeCat = 'all';
+
+    function buildCats() {
+      var wrap = document.getElementById('cats');
+      ['all'].concat(Object.keys(CATEGORIES)).forEach(function (k) {
+        var chip = document.createElement('span');
+        chip.className = 'chip' + (k === 'all' ? ' on' : '');
+        chip.textContent = k === 'all' ? '全部' : CATEGORIES[k].emoji + ' ' + CATEGORIES[k].label;
+        chip.addEventListener('click', function () {
+          activeCat = k;
+          Array.prototype.forEach.call(wrap.children, function (c) { c.classList.remove('on'); });
+          chip.classList.add('on');
+          renderList();
+          // 地图聚合同步筛选
+          if (cluster) {
+            var pts = activeCat === 'all' ? points : points.filter(function (p) { return p.extData.cat === activeCat; });
+            cluster.setData(pts);
+          }
+        });
+        wrap.appendChild(chip);
+      });
+    }
+
+    function renderList() {
+      var q = searchEl.value.trim();
+      var items = [];
+      POIS.forEach(function (s, i) {
+        var okCat = activeCat === 'all' || s.cat === activeCat;
+        var okQ = !q || s.name.indexOf(q) >= 0 || s.addr.indexOf(q) >= 0 || CATEGORIES[s.cat].label.indexOf(q) >= 0;
+        if (okCat && okQ) items.push({ s: s, i: i });
+      });
+      countEl.textContent = '共 ' + items.length + ' 处绣坊点位';
+      listEl.innerHTML = '';
+      if (!items.length) { listEl.innerHTML = '<div class="sb-empty">没有匹配的绣坊</div>'; return; }
+      items.forEach(function (o) {
+        var li = document.createElement('div');
+        li.className = 'spot';
+        li.innerHTML = '<span class="s-dot" style="color:' + CATEGORIES[o.s.cat].color + '"></span>'
+          + '<span class="s-name">' + o.s.name + '</span>'
+          + '<span class="s-region">' + CATEGORIES[o.s.cat].label + '</span>';
+        li.addEventListener('click', function () {
+          map.setZoomAndCenter(15, [o.s.lng, o.s.lat], true);
+          openInfo(o.s.lng, o.s.lat, o.s);
+        });
+        listEl.appendChild(li);
+      });
+    }
+
+    searchEl.addEventListener('input', renderList);
+    buildCats();
+    renderList();
+
+    var sidebar = document.getElementById('sidebar');
+    function openSidebar() { sidebar.classList.remove('collapsed'); }
+    function closeSidebar() { sidebar.classList.add('collapsed'); }
+    document.getElementById('sbToggle').addEventListener('click', closeSidebar);
+    document.getElementById('fbtnList').addEventListener('click', function () {
+      if (sidebar.classList.contains('collapsed')) openSidebar(); else closeSidebar();
+    });
+    document.getElementById('heroBrowse').addEventListener('click', function () {
+      document.getElementById('hero').style.display = 'none';
+      document.getElementById('floatBtns').style.display = 'flex';
+      openSidebar();
+    });
+  }
+
+  function buildLegend() {
+    var legend = document.getElementById('legend');
+    var html = '', counts = {};
+    POIS.forEach(function (s) { counts[s.cat] = (counts[s.cat] || 0) + 1; });
+    Object.keys(CATEGORIES).forEach(function (c) {
+      html += '<div class="row"><span class="dot" style="background:' + CATEGORIES[c].color + '"></span>'
+        + CATEGORIES[c].label + '<span class="cnt">' + (counts[c] || 0) + '</span></div>';
+    });
+    legend.innerHTML = html;
+  }
+  buildLegend();
+  </script>
+</body>
+</html>

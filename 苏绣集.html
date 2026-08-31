@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苏绣集 · 指尖上的江南</title>
+<style>
+  :root {
+    --bg: #f5f0e1;          /* 绢本米底 */
+    --card: #fffdf5;        /* 卡片米白 */
+    --ink: #3a2f22;         /* 墨色 */
+    --teal: #386a76;        /* 黛青 */
+    --red: #9c3328;         /* 朱红 */
+    --gold: #7d6240;        /* 赭金 */
+    --line: #c9bda4;        /* 淡赭 */
+    --sub: #8a7f6c;         /* 浅墨 */
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(125,98,64,.028) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(125,98,64,.028) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at 50% -10%, rgba(56,106,118,.10), transparent 60%);
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: KaiTi, STKaiti, "楷体", "SimSun", serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0 24px 40px;
+    overflow-x: hidden;
+  }
+
+  /* ---------- 页头 ---------- */
+  header { text-align: center; padding: 64px 0 18px; animation: rise .9s ease both; }
+  .seal {
+    display: inline-block; padding: 6px 14px;
+    background: var(--red); color: #fdf6e8;
+    font-size: 14px; letter-spacing: 4px; border-radius: 6px 9px 6px 9px / 8px 6px 8px 6px;
+    box-shadow: 2px 3px 0 rgba(122,105,70,.28);
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: clamp(46px, 7vw, 76px); font-weight: 700; letter-spacing: 18px;
+    color: var(--teal); text-shadow: 0 2px 0 rgba(255,255,255,.5);
+    padding-left: 18px; /* 抵消末字字距 */
+  }
+  .sub { margin-top: 12px; font-size: 15px; letter-spacing: 8px; color: var(--sub); padding-left: 8px; }
+  .stitch-line {
+    margin: 26px auto 0; width: min(520px, 78vw);
+    border-top: 2px dashed var(--line);
+    position: relative;
+  }
+  .stitch-line::before {
+    content: "❋"; position: absolute; left: 50%; top: -13px; transform: translateX(-50%);
+    color: var(--gold); font-size: 14px; background: var(--bg); padding: 0 12px;
+  }
+
+  /* ---------- 四卷卡片 ---------- */
+  .grid {
+    margin-top: 44px;
+    display: grid; grid-template-columns: repeat(2, minmax(260px, 360px));
+    gap: 30px; justify-content: center;
+  }
+  .card {
+    position: relative; text-decoration: none; color: inherit;
+    background: var(--card);
+    border: 1.5px solid rgba(125,98,64,.35);
+    border-radius: 14px 18px 14px 18px / 16px 12px 16px 12px;
+    padding: 34px 30px 26px;
+    box-shadow: 0 3px 0 rgba(122,105,70,.12), 0 10px 24px rgba(74,59,44,.10);
+    overflow: hidden;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    animation: rise .8s ease both;
+  }
+  .card:nth-child(2) { animation-delay: .12s; }
+  .card:nth-child(3) { animation-delay: .24s; }
+  .card:nth-child(4) { animation-delay: .36s; }
+  .card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 0 rgba(122,105,70,.16), 0 18px 34px rgba(74,59,44,.16);
+    border-color: var(--teal);
+  }
+  /* 丝光扫过 */
+  .card::after {
+    content: ""; position: absolute; top: 0; left: -80%; width: 60%; height: 100%;
+    background: linear-gradient(105deg, transparent, rgba(255,255,255,.5), transparent);
+    transform: skewX(-18deg);
+    transition: left .6s ease;
+  }
+  .card:hover::after { left: 130%; }
+  /* 四角回纹角花 */
+  .corner { position: absolute; width: 15px; height: 15px; border: 2px solid var(--line); opacity: .85; }
+  .corner.tl { top: 9px; left: 9px; border-right: none; border-bottom: none; border-radius: 4px 0 0 0; }
+  .corner.tr { top: 9px; right: 9px; border-left: none; border-bottom: none; border-radius: 0 4px 0 0; }
+  .corner.bl { bottom: 9px; left: 9px; border-right: none; border-top: none; border-radius: 0 0 0 4px; }
+  .corner.br { bottom: 9px; right: 9px; border-left: none; border-top: none; border-radius: 0 0 4px 0; }
+  /* 右上印章编号 */
+  .no {
+    position: absolute; top: 14px; right: 16px;
+    width: 30px; height: 30px; line-height: 30px; text-align: center;
+    border: 1.5px solid var(--red); color: var(--red); border-radius: 50%;
+    font-size: 14px;
+  }
+  .card .icon { font-size: 40px; line-height: 1; }
+  .card h2 { margin-top: 14px; font-size: 24px; letter-spacing: 4px; color: var(--teal); }
+  .card p { margin-top: 8px; font-size: 13.5px; color: var(--sub); line-height: 1.8; letter-spacing: 1px; }
+  .card .go {
+    display: inline-block; margin-top: 14px;
+    font-size: 13px; letter-spacing: 3px; color: var(--red);
+    border-bottom: 1.5px dashed rgba(156,51,40,.4); padding-bottom: 2px;
+  }
+  .card:hover .go { border-bottom-style: solid; }
+
+  /* ---------- 背景丝线 ---------- */
+  .thread-svg { position: fixed; left: 0; right: 0; top: 0; z-index: -1; opacity: .5; pointer-events: none; }
+
+  /* ---------- 页脚 ---------- */
+  footer { margin-top: 52px; text-align: center; color: var(--sub); font-size: 13px; letter-spacing: 5px; }
+  footer .ta { margin-top: 10px; font-size: 12px; letter-spacing: 3px; color: #b3a78f; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- 背景丝线：一段黛青渐变的光泽线 -->
+<svg class="thread-svg" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="tg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#386a76" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#386a76" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#386a76" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M-20,110 C 240,30 480,190 720,120 S 1240,30 1460,110"
+        fill="none" stroke="url(#tg)" stroke-width="2"/>
+  <path d="M-20,132 C 240,52 480,212 720,142 S 1240,52 1460,132"
+        fill="none" stroke="url(#tg)" stroke-width="1" opacity=".6"/>
+</svg>
+
+<header>
+  <span class="seal">指尖上的江南</span>
+  <h1>苏 绣 集</h1>
+  <p class="sub">一针一线 · 四大雅集</p>
+  <div class="stitch-line"></div>
+</header>
+
+<main class="grid">
+  <a class="card" href="刺绣中国.html">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+    <span class="no">壹</span>
+    <div class="icon">🗺</div>
+    <h2>刺绣中国</h2>
+    <p>一省一针法，十种绣法黛青铺陈<br>点击省份，看各地绣种风情</p>
+    <span class="go">游历华夏 →</span>
+  </a>
+
+  <a class="card" href="纹样库/纹样库.html">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+    <span class="no">贰</span>
+    <div class="icon">🖼</div>
+    <h2>纹样图谱</h2>
+    <p>195 幅苏式纹样，名称寓意齐备<br>龙凤鸟禽、瑞兽花草八大门类</p>
+    <span class="go">翻阅图谱 →</span>
+  </a>
+
+  <a class="card" href="苏绣文旅地图/index.html">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+    <span class="no">叁</span>
+    <div class="icon">📍</div>
+    <h2>寻绣苏州</h2>
+    <p>184 处绣坊绣庄，五类点位聚合导航<br>镇湖绣品街 · 大师工作室 · 丝绸博物馆</p>
+    <span class="go">寻绣姑苏 →</span>
+  </a>
+
+  <a class="card" href="file:///C:/Users/Lenovo/Desktop/苏绣小游戏.html">
+    <span class="corner tl"></span><span class="corner tr"></span>
+    <span class="corner bl"></span><span class="corner br"></span>
+    <span class="no">肆</span>
+    <div class="icon">🧵</div>
+    <h2>绣绷雅玩</h2>
+    <p>虚拟绣绷，拼绣成图<br>以纹样为底，一针一色成画</p>
+    <span class="go">上绷试绣 →</span>
+  </a>
+</main>
+
+<footer>
+  <div>针引丝线 · 经纬成章</div>
+  <div class="ta">苏绣 · 指尖上的江南 · 四大雅集</div>
+</footer>
+
+</body>
+</html>
