@@ -1,0 +1,35 @@
+name: build-suxiu-pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: suxiu-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 注入高德 key（来自 GitHub Secrets AMAP_KEY）
+        run: |
+          KEY="${{ secrets.AMAP_KEY }}"
+          if [ -z "$KEY" ]; then
+            echo "::error::未配置 secret AMAP_KEY，请在 Settings → Secrets 添加后重跑本 workflow"
+            exit 1
+          fi
+          sed -i "s/{{AMAP_KEY}}/$KEY/g" 苏绣文旅地图/index.html
+          if grep -q "{{AMAP_KEY}}" 苏绣文旅地图/index.html; then
+            echo "::error::占位符未替换成功"
+            exit 1
+          fi
+
+      - name: 部署到 gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./
+          force_orphan: false
